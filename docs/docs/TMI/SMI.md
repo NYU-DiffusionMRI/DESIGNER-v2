@@ -309,12 +309,23 @@ Then, the SM parameters are estimated from the rotational invariants of the sign
 
 For typical SNR values found in clinical dMRI experiments, the optimal regression, i.e. minimizing MSE of the training data, can be achieved already by a cubic polynomial, as it  captures all relevant degrees of freedom in the data represented by the set of rotational invariants.
 
+### Prior distributions and parameter sensitivity
+
+The parameter distributions used to generate the training data act as priors in Bayesian estimation. As measurement information decreases, MSE-minimizing estimates rely increasingly on these priors and, in the limit of vanishing information, approach their mean values. This gradual shift toward the prior mean is a well-studied feature of Bayesian estimation (see [Gelman et al., *Bayesian Data Analysis*, 3rd ed., Section 2.5](https://sites.stat.columbia.edu/gelman/book/BDA3.pdf)); it is a continuous effect rather than an on/off transition at a particular SNR. This behavior is described analytically for polynomial regressions in [Coelho, Fieremans and Novikov, *How do we know we measure tissue parameters, not the prior?*, ISMRM 2021, abstract 0397](https://cds.ismrm.org/protected/21MProceedings/PDFfiles/0397.html). What constitutes low SNR depends on both the experimental acquisition and the parameter or parameter combination being estimated; no single image-SNR threshold applies to all parameters. Changes in some parameter combinations produce signal differences that can be distinguished from noise, whereas others have little effect on the signal and are therefore more strongly influenced by the prior. Conventional two-shell acquisitions (e.g. b = 1000 and 2000 s/mm²) generally constrain the axonal fraction `f` and fODF anisotropy `p2` better than the compartment diffusivities, as discussed by [Liao et al. (2024)](https://doi.org/10.1162/imag_a_00102). Diffusivity estimates can thus remain strongly influenced by the prior at conventional SNR levels where `f` and `p2` are robust.
+
+For reduced datasets, such as two-shell acquisitions, narrower, biologically plausible priors may help detect group differences by reducing estimation variance, provided they preserve sensitivity to the differences of interest; see [Liao et al. (2024)](https://doi.org/10.1162/imag_a_00102). This reflects a bias-variance trade-off. It is crucial to use the same priors across groups, ensure that they cover plausible values in both groups, and assess the robustness of the findings to prior choices through simulations matched to the acquisition and SNR.
+
 ### Default training priors
 
 By default, `tmi -SMI` loads `SMI_Gaussian_noFWPrior.mat` for IAS + EAS or
 `SMI_Gaussian_wFWPrior.mat` when FW is enabled. Each file contains 100,000
 training samples with columns `[f, Da, Depar, Deperp, fw, T2a, T2e, p2, p4]`.
-The MATLAB SMI toolbox uses identical copies of these files.
+The MATLAB SMI toolbox uses identical copies of these files. Both default to
+IAS + EAS; add FW explicitly to fit free water.
+
+These defaults describe the `tmi` command. When calling Python's `SMI` class
+directly, supply the matching `training_prior` array and `compartments`
+explicitly to reproduce them.
 
 Gaussian draws are truncated to parameter-specific bounds. The FW prior
 additionally conditions the fraction pair on `f + fw <= 1`, with the
