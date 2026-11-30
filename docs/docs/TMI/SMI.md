@@ -308,3 +308,28 @@ objective, initialization, dense-grid check and rank-one processing.
 Then, the SM parameters are estimated from the rotational invariants of the signal (up to L=4 as default option). Unlike conventional parameter estimation approaches which rely on an analytical forward model, e.g. maximum likelihood, here we use data-driven machine learning (ML) regression. This is done by applying a sufficiently flexible nonlinear regression to _training data_ generated with the forward model of interest, considering a wide distribution of model parameters, the noise level, and the protocol that was used. Then, such regression is applied to the data of interest.
 
 For typical SNR values found in clinical dMRI experiments, the optimal regression, i.e. minimizing MSE of the training data, can be achieved already by a cubic polynomial, as it  captures all relevant degrees of freedom in the data represented by the set of rotational invariants.
+
+### Default training priors
+
+By default, `tmi -SMI` loads `SMI_Gaussian_noFWPrior.mat` for IAS + EAS or
+`SMI_Gaussian_wFWPrior.mat` when FW is enabled. Each file contains 100,000
+training samples with columns `[f, Da, Depar, Deperp, fw, T2a, T2e, p2, p4]`.
+The MATLAB SMI toolbox uses identical copies of these files.
+
+Gaussian draws are truncated to parameter-specific bounds. The FW prior
+additionally conditions the fraction pair on `f + fw <= 1`, with the
+extra-axonal fraction defined as `1 - f - fw`; the noFW prior sets `fw = 0`.
+The ODF invariants follow `p4 = U * 0.9 * p2`, with `U` uniform on `[0, 1]`.
+
+![Default SMI training distributions, including joint fraction and ODF-invariant distributions]({{ '/assets/images/smi_gaussian_priors.png' | relative_url }})
+
+The histograms show the actual saved samples after the sampling constraints,
+so their means and widths can differ from those of the underlying Gaussians.
+The joint panels show the fraction constraint and the relationship between
+`p2` and `p4`. These are the primary training priors; when FW is enabled,
+the second fit for high-free-water voxels uses wider fraction priors.
+
+Use `-select_prior` to select a different bundled prior or `-load_prior` to
+supply your own `.mat` file. See the
+[sampling definition and reproduction instructions](https://github.com/NYU-DiffusionMRI/DESIGNER-v2/blob/main/constant/README.md),
+or download the [SVG figure]({{ '/assets/images/smi_gaussian_priors.svg' | relative_url }}).
