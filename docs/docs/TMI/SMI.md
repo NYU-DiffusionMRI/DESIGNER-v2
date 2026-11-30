@@ -341,6 +341,6 @@ The joint panels show the fraction constraint and the relationship between
 the second fit for high-free-water voxels uses wider fraction priors.
 
 Use `-select_prior` to select a different bundled prior or `-load_prior` to
-supply your own `.mat` file. See the
-[sampling definition and reproduction instructions](https://github.com/NYU-DiffusionMRI/DESIGNER-v2/blob/main/constant/README.md),
-or download the [SVG figure]({{ '/assets/images/smi_gaussian_priors.svg' | relative_url }}).
+supply your own `.mat` file. Download the
+[saved prior files](https://github.com/NYU-DiffusionMRI/DESIGNER-v2/blob/main/constant/README.md)
+or the [SVG figure]({{ '/assets/images/smi_gaussian_priors.svg' | relative_url }}).
