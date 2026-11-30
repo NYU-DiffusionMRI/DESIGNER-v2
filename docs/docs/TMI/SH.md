@@ -66,14 +66,23 @@ Standalone SH fitting saves separate `S0.nii`,
 `S2.nii`, and higher even-order files through the maximum fitted order. Each
 file is 4D, with one volume per shell, including a singleton volume dimension
 for a single shell. `SH_shells.json` maps each zero-based volume index to its
-b-value (s/mm²), b-shape, echo time (ms), number of measurements, and fitted SH order. Add `-lmaxSH 6`
-to fit through order 6 and save `S0.nii`, `S2.nii`, `S4.nii`, and `S6.nii`.
+b-value (s/mm²), b-shape, echo time (ms), number of measurements, and fitted SH order.
+For example, `-lmaxSH 8` fits through order 8 and saves `S0.nii`, `S2.nii`,
+`S4.nii`, `S6.nii`, and `S8.nii`:
+
+```bash
+tmi dwi.nii sh_output -SH -lmaxSH 8
+```
+
+Order 8 is supported with all SH estimators, including Rician expectation
+fitting. Each directional shell fitted at order 8 needs at least 45
+measurements with a full-rank SH design. b=0 and isotropic shells use order 0.
 In `-SH` mode, `-lmaxSH` sets the SH fitting order itself. See the
 [standalone SH options]({% link docs/TMI/usage.md %}#-sh).
 
 ## Choose a fitting order for each shell
 
-Orders 2, 4, and 6 require at least 6, 15, and 28 independent directional
+Orders 2, 4, 6, and 8 require at least 6, 15, 28, and 45 independent directional
 measurements, respectively. With `-SH`, **each shell's maximum SH order can be
 specified independently** using a comma-separated list. This works with
 LLS, RicianExp, RicianClipMax and RicianClipAbs, for example:

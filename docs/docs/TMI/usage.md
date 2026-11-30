@@ -177,6 +177,7 @@ This cap does not apply to tensor fits.
 ### `-lmaxSH <orders>`
 
 - Use with `-SH` to set the maximum SH fitting and output order for any estimator. A single nonnegative even integer applies to every directional shell: `-lmaxSH 6` saves S0, S2, S4, and S6; `-lmaxSH 0` saves only S0. If omitted, fitting orders are selected automatically per shell.
+- `-lmaxSH 8` is also supported and saves S0, S2, S4, S6, and S8. Each directional shell fitted at order 8 requires at least 45 measurements with a full-rank SH design. This applies to all SH estimators; b=0 and isotropic shells use order 0.
 - A comma-separated list specifies each shell's order independently, sorted by b-value, b-shape, then echo time, including b=0/isotropic shells. For example, `-lmaxSH 0,2,4,4,6` assigns orders 0, 2, 4, 4, and 6 to b=0,1000,2000,7000,25000 when these are the input shells at one b-shape and TE. Use nonnegative even integers, no spaces or trailing comma, and exactly one entry per shell.
 - Higher-order volumes for shells fitted at a lower order are zero placeholders, not measurements. `SH_shells.json` records each shell's fitted order.
 - This option is not accepted with `-SMI`. When adapting an earlier standalone SH command, replace `-lmax` with `-lmaxSH`; `-SH -lmax` produces a migration message.
