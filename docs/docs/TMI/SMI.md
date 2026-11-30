@@ -308,3 +308,39 @@ objective, initialization, dense-grid check and rank-one processing.
 Then, the SM parameters are estimated from the rotational invariants of the signal (up to L=4 as default option). Unlike conventional parameter estimation approaches which rely on an analytical forward model, e.g. maximum likelihood, here we use data-driven machine learning (ML) regression. This is done by applying a sufficiently flexible nonlinear regression to _training data_ generated with the forward model of interest, considering a wide distribution of model parameters, the noise level, and the protocol that was used. Then, such regression is applied to the data of interest.
 
 For typical SNR values found in clinical dMRI experiments, the optimal regression, i.e. minimizing MSE of the training data, can be achieved already by a cubic polynomial, as it  captures all relevant degrees of freedom in the data represented by the set of rotational invariants.
+
+### Prior distributions and parameter sensitivity
+
+The parameter distributions used to generate the training data act as priors in Bayesian estimation. As measurement information decreases, MSE-minimizing estimates rely increasingly on these priors and, in the limit of vanishing information, approach their mean values. This gradual shift toward the prior mean is a well-studied feature of Bayesian estimation (see [Gelman et al., *Bayesian Data Analysis*, 3rd ed., Section 2.5](https://sites.stat.columbia.edu/gelman/book/BDA3.pdf)); it is a continuous effect rather than an on/off transition at a particular SNR. This behavior is described analytically for polynomial regressions in [Coelho, Fieremans and Novikov, *How do we know we measure tissue parameters, not the prior?*, ISMRM 2021, abstract 0397](https://cds.ismrm.org/protected/21MProceedings/PDFfiles/0397.html). What constitutes low SNR depends on both the experimental acquisition and the parameter or parameter combination being estimated; no single image-SNR threshold applies to all parameters. Changes in some parameter combinations produce signal differences that can be distinguished from noise, whereas others have little effect on the signal and are therefore more strongly influenced by the prior. Conventional two-shell acquisitions (e.g. b = 1000 and 2000 s/mm²) generally constrain the axonal fraction `f` and fODF anisotropy `p2` better than the compartment diffusivities, as discussed by [Liao et al. (2024)](https://doi.org/10.1162/imag_a_00102). Diffusivity estimates can thus remain strongly influenced by the prior at conventional SNR levels where `f` and `p2` are robust.
+
+For reduced datasets, such as two-shell acquisitions, narrower, biologically plausible priors may help detect group differences by reducing estimation variance, provided they preserve sensitivity to the differences of interest; see [Liao et al. (2024)](https://doi.org/10.1162/imag_a_00102). This reflects a bias-variance trade-off. It is crucial to use the same priors across groups, ensure that they cover plausible values in both groups, and assess the robustness of the findings to prior choices through simulations matched to the acquisition and SNR.
+
+### Default training priors
+
+By default, `tmi -SMI` loads `SMI_Gaussian_noFWPrior.mat` for IAS + EAS or
+`SMI_Gaussian_wFWPrior.mat` when FW is enabled. Each file contains 100,000
+training samples with columns `[f, Da, Depar, Deperp, fw, T2a, T2e, p2, p4]`.
+The MATLAB SMI toolbox uses identical copies of these files. Both default to
+IAS + EAS; add FW explicitly to fit free water.
+
+These defaults describe the `tmi` command. When calling Python's `SMI` class
+directly, supply the matching `training_prior` array and `compartments`
+explicitly to reproduce them.
+
+Gaussian draws are truncated to parameter-specific bounds. The FW prior
+additionally conditions the fraction pair on `f + fw <= 1`, with the
+extra-axonal fraction defined as `1 - f - fw`; the noFW prior sets `fw = 0`.
+The ODF invariants follow `p4 = U * 0.9 * p2`, with `U` uniform on `[0, 1]`.
+
+![Default SMI training distributions, including joint fraction and ODF-invariant distributions]({{ '/assets/images/smi_gaussian_priors.png' | relative_url }})
+
+The histograms show the actual saved samples after the sampling constraints,
+so their means and widths can differ from those of the underlying Gaussians.
+The joint panels show the fraction constraint and the relationship between
+`p2` and `p4`. These are the primary training priors; when FW is enabled,
+the second fit for high-free-water voxels uses wider fraction priors.
+
+Use `-select_prior` to select a different bundled prior or `-load_prior` to
+supply your own `.mat` file. Download the
+[saved prior files](https://github.com/NYU-DiffusionMRI/DESIGNER-v2/blob/main/constant/README.md)
+or the [SVG figure]({{ '/assets/images/smi_gaussian_priors.svg' | relative_url }}).
