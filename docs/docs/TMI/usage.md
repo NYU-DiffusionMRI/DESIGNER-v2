@@ -2,7 +2,7 @@
 layout: default
 title: usage
 has_children: false
-nav_order: 6
+nav_order: 7
 parent: TMI
 ---
 
@@ -81,6 +81,8 @@ Choose `tortoise` for a TORTOISE graddev, `gradunwarp` for a full Jacobian in FS
 
 ### `-SH`
 
+See [Signal rotational invariants (SH)]({% link docs/TMI/SH.md %}) for the standalone workflow and examples.
+
 - Estimate signal rotational invariants without SMI model fitting or training priors. Use either `-SH` or `-SMI`.
 - **`-SH` alone uses ordinary linear least squares (LLS)** with automatic per-shell fitting orders and no signal nonnegativity constraint. No noise map is required.
 - **`-SH -RicianClipMax -sigma <noisemap>` fits max-zero corrected magnitudes with ordinary LLS.**
@@ -89,7 +91,7 @@ Choose `tortoise` for a TORTOISE graddev, `gradunwarp` for a full Jacobian in FS
 - Save separate `S0.nii`, `S2.nii`, ..., `S<maximum_order>.nii` files in original signal units. Each file is 4D, with one volume per acquisition shell, including a singleton volume dimension for a single shell.
 - `SH_shells.json` maps each zero-based volume index to its b-value (s/mm²), b-shape, echo time (ms), number of measurements, and fitted SH order. Shells are ordered by b-value, b-shape, then echo time.
 - `-lmaxSH 6` fits through order 6 and saves S0, S2, S4, and S6. Without `-lmaxSH`, use the existing automatic per-shell orders and save every fitted even order. Higher-order volumes are zero for shells fitted at a lower order; b=0 and isotropic shells use scalar estimation with the selected correction and zero higher orders.
-- A comma-separated list sets each shell's fitting order independently for all estimators, for example `-lmaxSH 0,2,4,4,6` for b=0,1000,2000,7000,25000 at one b-shape and TE. Include every shell, sorted by b-value, b-shape, then echo time; `SH_shells.json` records the mapping. See the [per-shell example]({% link docs/TMI/SMI.md %}#choose-a-fitting-order-for-each-shell).
+- A comma-separated list sets each shell's fitting order independently for all estimators, for example `-lmaxSH 0,2,4,4,6` for b=0,1000,2000,7000,25000 at one b-shape and TE. Include every shell, sorted by b-value, b-shape, then echo time; `SH_shells.json` records the mapping. See the [per-shell example]({% link docs/TMI/SH.md %}#choose-a-fitting-order-for-each-shell).
 - A single diffusion shell is supported, including acquisitions without b=0. A requested fitting order must have enough independent directions in every directional shell; otherwise reduce `-lmaxSH`.
 - All estimators retain the existing SH normalization and rank-one processing across shells; no microstructure regression is performed.
 
@@ -150,7 +152,7 @@ For both clipping flags:
 ### `-RicianSH_maxiter N`
 
 Requires `-RicianExp -nonNeg` with `-SH` or `-SMI`. Caps constrained refinement
-and saves [SH diagnostics]({% link docs/TMI/SMI.md %}#iteration-limits-and-diagnostics).
+and saves [SH diagnostics]({% link docs/TMI/SH.md %}#iteration-limits-and-diagnostics).
 This cap does not apply to tensor fits.
 
 ### `-WMTI`
@@ -175,6 +177,7 @@ This cap does not apply to tensor fits.
 ### `-lmaxSH <orders>`
 
 - Use with `-SH` to set the maximum SH fitting and output order for any estimator. A single nonnegative even integer applies to every directional shell: `-lmaxSH 6` saves S0, S2, S4, and S6; `-lmaxSH 0` saves only S0. If omitted, fitting orders are selected automatically per shell.
+- `-lmaxSH 8` is also supported and saves S0, S2, S4, S6, and S8. Each directional shell fitted at order 8 requires at least 45 measurements with a full-rank SH design. This applies to all SH estimators; b=0 and isotropic shells use order 0.
 - A comma-separated list specifies each shell's order independently, sorted by b-value, b-shape, then echo time, including b=0/isotropic shells. For example, `-lmaxSH 0,2,4,4,6` assigns orders 0, 2, 4, 4, and 6 to b=0,1000,2000,7000,25000 when these are the input shells at one b-shape and TE. Use nonnegative even integers, no spaces or trailing comma, and exactly one entry per shell.
 - Higher-order volumes for shells fitted at a lower order are zero placeholders, not measurements. `SH_shells.json` records each shell's fitted order.
 - This option is not accepted with `-SMI`. When adapting an earlier standalone SH command, replace `-lmax` with `-lmaxSH`; `-SH -lmax` produces a migration message.
