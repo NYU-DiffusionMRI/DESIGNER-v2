@@ -3,7 +3,7 @@ layout: default
 title: Rician bias
 has_children: false
 parent: TMI
-nav_order: 5
+nav_order: 6
 ---
 
 # Rician bias
@@ -179,5 +179,5 @@ separate `S0.nii`, `S2.nii`, … files. The two flags cannot be combined in one 
 Add `-mask brain_mask.nii` to restrict fitting to the brain. Add `-lmaxSH`
 to set standalone SH orders independently, for example `0,2,4` for
 b=0,1000,2000 at one b-shape and echo time. See [tensor details]({% link docs/TMI/DTI-DKI.md %}#rician-correction-options)
-and [SH details]({% link docs/TMI/SMI.md %}#rician-bias-expectation-correction)
+and [SH details]({% link docs/TMI/SH.md %}#rician-bias-expectation-correction)
 for solver diagnostics.

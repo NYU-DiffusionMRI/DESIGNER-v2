@@ -3,7 +3,7 @@ layout: default
 title: RICE
 has_children: false
 parent: TMI
-nav_order: 4
+nav_order: 5
 ---
 
 # Rotational Invariants of the Cumulant Expansion
