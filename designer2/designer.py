@@ -41,8 +41,6 @@ def usage(cmdline): #pylint: disable=unused-variable
                         4. EPI distortion and Motion Correction\n
  						
                         5. Normalization\n
- 						                        
-                        6. Rician bias correction\n
                          						 						
                         """)
 
@@ -62,8 +60,8 @@ def usage(cmdline): #pylint: disable=unused-variable
     
     options = cmdline.add_argument_group('Other options for the DESIGNER script')
     options.add_argument('-degibbs', action='store_true', help='Perform (RPG) Gibbs artifact correction. Must include PF factor with -pf (e.g. 6/8, 7/8) and PF dimension -dim (1, 2 or 3 for i, j  or k respectively).')
-    options.add_argument('-rician', action='store_true', help='Perform Rician bias correction')
-    options.add_argument('-noisemap', metavar=('<noise map image>'), help='Used along with Rician correction if denoising was done outside of designer')
+    # options.add_argument('-rician', action='store_true', help='Perform Rician bias correction')
+    # options.add_argument('-noisemap', metavar=('<noise map image>'), help='Used along with Rician correction if denoising was done outside of designer')
     options.add_argument('-b1correct', action='store_true', help='Include a bias correction step in dwi preprocessing', default=False)
     options.add_argument('-normalize', action='store_true', help='normalize the dwi volume to median b0 CSF intensity of 1000 (useful for multiple dwi acquisitions)', default=False)
     options.add_argument('-mask', action='store_true',help='compute a brain mask prior to tensor fitting to strip skull and improve efficiency')
@@ -91,7 +89,7 @@ def usage(cmdline): #pylint: disable=unused-variable
     mp_options.add_argument('-shrinkage',metavar=('<shrink>'),help='specify shrinkage type for MPPCA. Options are "threshold" or "frob"', default='threshold')
     mp_options.add_argument('-algorithm',metavar=('<alg>'),help='specify MP algorithm. Options are "veraart","(cordero-grande)","jespersen"',default='cordero-grande')
     mp_options.add_argument('-extent', metavar=('<size>'), help='MPPCA Denoising extent. Default is 5,5,5')
-    mp_options.add_argument('-phase', metavar=('<image>'), help='Diffusion phases - for performing denoising on complex data. This option should not be used alongside "-rician" since denoising complex data reduces the noise floor.', default=None)
+    mp_options.add_argument('-phase', metavar=('<image>'), help='Diffusion phases - for performing denoising on complex data. This option should not be used alongside rician bias correction since denoising complex data reduces the noise floor.', default=None)
     mp_options.add_argument('-adaptive_patch', action='store_true', help='Run MPPCA with adaptive patching')
     mp_options.add_argument('-adaptive_patch_length', metavar=('<len>'), help='Size of the adaptive patch for MPPCA denoising. Default is 80% of the kernel size')
 
@@ -305,18 +303,18 @@ def execute(): #pylint: disable=unused-variable
         create_brainmask(fsl_suffix, dwi_metadata, app.ARGS.skullstrip_backend)
 
 
-    # Forced after b1 correction and moved before rician bias correction - added by omnia (enable)
+    # Forced after b1 correction - added by omnia (enable)
     # normalize separate input series (voxelwise) such that b0 images are properly scaled
     if app.ARGS.normalize or app.ARGS.b1correct:
         if app.ARGS.b1correct: 
             print("running b0 normalization because -b1correct was requested.")
         run_normalization(dwi_metadata)  
 
-    # rician bias correction
-    if app.ARGS.phase and app.ARGS.rician:
-        print('phase included, skipping approximated bias correction')
-    elif app.ARGS.rician and not app.ARGS.phase:
-        run_rice_bias_correct(dwi_metadata)
+    # # rician bias correction
+    # if app.ARGS.phase and app.ARGS.rician:
+    #     print('phase included, skipping approximated bias correction')
+    # elif app.ARGS.rician and not app.ARGS.phase:
+    #     run_rice_bias_correct(dwi_metadata)
 
 
     run.command('mrinfo -export_grad_fsl dwi_designer.bvec dwi_designer.bval working.mif', show=False)
