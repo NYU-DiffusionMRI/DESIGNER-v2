@@ -13,7 +13,6 @@ def prepare_meso_nonsquare_e2e_runner(scratch_dir: Path, data_dir: Path, *, with
         "-denoise", 
         "-shrinkage", "frob", 
         "-adaptive_patch", 
-        "-rician", 
         "-degibbs", 
         "-b1correct", 
         "-normalize"
@@ -38,7 +37,8 @@ def prepare_meso_nonsquare_e2e_runner(scratch_dir: Path, data_dir: Path, *, with
         scratch_dir=scratch_dir,
         input_dwi_paths=input_paths,
         designer_cli_options=designer_config,
-        diffusion_models=diffusion_models
+        diffusion_models=diffusion_models,
+        with_rician=True,
     )
 
     return runner

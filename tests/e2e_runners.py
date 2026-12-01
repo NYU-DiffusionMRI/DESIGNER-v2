@@ -69,8 +69,7 @@ class DesignerRunner:
                 "denoising": "dwidn",
                 "degibbs": "working_rpg",
                 "eddy": "dwiec",
-                "b1correct": "dwibc",
-                "rician": "dwirc"
+                "b1correct": "dwibc"
             }
             base_name = stage_to_base[stage]
             
@@ -84,7 +83,7 @@ class DesignerRunner:
 class TMIRunner:
 
     # TODO: improve removing boolean flags
-    def __init__(self, scratch_dir: Path, input_dwi_path: Path, diffusion_models: List[DiffusionModelType], *, with_sigma: bool = True, with_mask: bool = True):
+    def __init__(self, scratch_dir: Path, input_dwi_path: Path, diffusion_models: List[DiffusionModelType], *, with_sigma: bool = True, with_mask: bool = True, with_rician: bool = False):
         self.scratch_dir = scratch_dir
         self.params_dir = self.scratch_dir / "params"
         self.input_dwi_path = input_dwi_path
@@ -93,6 +92,7 @@ class TMIRunner:
 
         self.with_sigma = with_sigma
         self.with_mask = with_mask
+        self.with_rician = with_rician
     
 
     def run(self, sigma_path: Path, brain_mask_path: Path):
@@ -108,6 +108,10 @@ class TMIRunner:
         # if brain_mask_path is not None:
         if self.with_mask:
             cmd.extend(["-mask", str(brain_mask_path)])
+        
+        if self.with_rician:
+            cmd.extend(["-RicianClipAbs"])
+
         cmd.extend([str(self.input_dwi_path), str(self.params_dir)])
 
         ret = subprocess.run(cmd)
@@ -132,14 +136,15 @@ class E2ERunner:
         diffusion_models: List[DiffusionModelType],
         *,
         with_sigma: bool = True,
-        with_mask: bool = True
+        with_mask: bool = True,
+        with_rician: bool = False,
     ):
         self.scratch_dir = scratch_dir
 
         self.designer = DesignerRunner(scratch_dir, input_dwi_paths, designer_cli_options)
 
         tmi_input_path = self.designer.get_dwi_path("designer")["nifti"]
-        self.tmi = TMIRunner(scratch_dir, tmi_input_path, diffusion_models, with_sigma=with_sigma, with_mask=with_mask)
+        self.tmi = TMIRunner(scratch_dir, tmi_input_path, diffusion_models, with_sigma=with_sigma, with_mask=with_mask, with_rician=with_rician)
 
         self.processing_dir = self.designer.processing_dir
         self.params_dir = self.tmi.params_dir
