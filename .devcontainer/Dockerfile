@@ -21,6 +21,7 @@ RUN apt-get -qq update \
     wget \
     libgomp1 \
     tmux \
+    vim \
     && rm -rf /var/lib/apt/lists/*
 
 # FFTW build stage
