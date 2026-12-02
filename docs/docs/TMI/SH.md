@@ -227,6 +227,15 @@ Clipping is generally faster than expectation fitting; runtime depends on voxel
 count, SH order, SNR and active constraints. Parallelization retains the same
 objective, initialization, dense-grid check and rank-one processing.
 
+## Gradient nonlinearity
+
+Standalone `-SH` currently fits the nominal shells and does not apply the
+voxelwise gradient-nonlinearity field supplied with `-gnc`. Integration of
+protocol-independent parameter estimation (PIPE) into TMI's SH/SMI workflow
+is under development; see [Coelho et al. (2026)](https://doi.org/10.1002/mrm.70144).
+For background and the currently supported tensor workflow, see
+[gradient nonlinearity correction]({% link docs/TMI/DTI-DKI.md %}#gradient-nonlinearity-correction).
+
 ## Relationship to SMI
 
 [Standard Model Imaging]({% link docs/TMI/SMI.md %}) uses the signal rotational
