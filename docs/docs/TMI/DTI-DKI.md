@@ -17,7 +17,7 @@ nav_order: 2
 
 ---
 
-This page describes background on how the diffusion and kurtosis tensors are fit in TMI. For information on the particular DTI/DKI fitting options available with TMI please see the [usage]({{ site.baseurl }}{% link docs/TMI/usage.md %}) page.
+This page describes background on how the diffusion and kurtosis tensors are fit in TMI. For information on the particular DTI/DKI fitting options available with TMI please see the [usage]({% link docs/TMI/usage.md %}) page.
 
 ## The Basics
 
@@ -157,7 +157,19 @@ This can be extended to a sliding median filter, or an adaptive filtering method
 
 ## Gradient nonlinearity correction
 
-Gradient nonlinearity can change both the diffusion weighting and the gradient direction across the image. For DTI and DKI with linear tensor encoding (LTE), `tmi -gnc` uses a gradient coil tensor field `L` to compute the effective b-matrix at each voxel as `L B Lᵀ`, where `B` is the nominal b-matrix for a DWI volume.
+Gradient nonlinearity can change both the diffusion weighting and the gradient
+direction across the image, as described by
+[Bammer et al. (2003), *Analysis and generalized correction of the effect of spatial gradient field distortions in diffusion-weighted imaging*](https://pubmed.ncbi.nlm.nih.gov/12939764/).
+For DTI and DKI with linear tensor encoding (LTE), `tmi -gnc` uses a gradient
+coil tensor field `L` to compute the effective b-matrix at each voxel as
+`L B Lᵀ`, where `B` is the nominal b-matrix for a DWI volume.
+
+Gradient-nonlinearity correction for the SH/SMI workflow is under development
+in TMI. The protocol-independent parameter estimation (PIPE) approach described
+by [Coelho et al. (2026), *What If Each Voxel Were Measured With a Different Diffusion Protocol?*](https://doi.org/10.1002/mrm.70144)
+handles voxel-dependent diffusion encodings without requiring the data to lie
+on shells. The current `-gnc` option applies to tensor fitting; PIPE is not yet
+integrated into TMI.
 
 These examples use a version of TMI that lists `-gnc_format` in `tmi -help`. Use `-gnc_format` to tell TMI where `preproc_graddev.nii` came from. An explicit choice overrides the header. If you omit the option, TMI reads the backend name that DESIGNER records in the NIfTI header’s `descrip` field. For an empty or unrecognized description, TMI checks the determinant of the NIfTI affine’s 3 × 3 spatial part. A negative determinant allows the **gradunwarp/FSL** default because its axes agree with TORTOISE on that grid. A positive determinant requires an explicit `-gnc_format` because the two conventions differ in the signs of four tensor entries. Renaming the file has no effect on this choice.
 
