@@ -235,25 +235,7 @@ Sotiropoulos, Saad Joabdi and Jesper L.R. Andersson. (2019). Automated quality c
 
 ---
 
-## Options related to bias, normalization, and inhomogeneity 
-
-### `-rician`
-- Perform Rician bias correction using the approximation for the method of moments.
-- Background on this option can be found [here]({{ site.baseurl }}{% link docs/designer/background.md %}#rician-bias-correction).
-- If used in conjunction with `-denoise`, the noisemap from MPPCA is used to compute the bias free maginutude DWI dataset.
-
-{: .warning }
-The `-rician` method of correcting for bias is specific to data with SNR > 2. If the SNR of your data is lower than 2, using this option can have detrimental effects. Please use this option with care.
-
-- If `-denoise` is not used, $\sigma$ is estimated using MPPCA, but the denoising is not applied. 
-- When using the `-rician` option please use the following citations:
-
-{: .ref }
-> Koay CG, Basser PJ. Analytically exact correction scheme for signal extraction from noisy magnitude MR signals. J Magn Reson 2006; 179: 317– 322.
-
-### `-noisemap <noise_map_img>`
-- User provided noise map used for Rician bias correction if denoising was not done within DESIGNER
-- Used with -rician
+## Options related to normalization and inhomogeneity 
 
 ### `-normalize`
 - Normalize the DWI data such that all b=0 images have the same mean intensity.
