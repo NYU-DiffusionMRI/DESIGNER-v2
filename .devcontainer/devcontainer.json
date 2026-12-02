@@ -14,7 +14,8 @@
 	"workspaceFolder": "${localWorkspaceFolder}",
 	"mounts": [
 		"source=${localEnv:DMITRY_LABSPACE},target=${localWorkspaceFolder}/data/novikd01lab,type=bind",
-		"source=${localEnv:ELS_LABSPACE},target=${localWorkspaceFolder}/data/fieree01lab,type=bind"
+		"source=${localEnv:ELS_LABSPACE},target=${localWorkspaceFolder}/data/fieree01lab,type=bind",
+		"source=${localEnv:USER}-designer-claude-config,target=/home/vscode/.claude,type=volume"
 	],
 	"runArgs": [
 		"--gpus",
@@ -25,7 +26,6 @@
 	// Dynamically sync UIDs to fix local Git/file permissions
 	"updateRemoteUserUID": true,
 	"features": {
-		"ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {},
 		"ghcr.io/devcontainers/features/common-utils:2": {
 			"username": "vscode"
       }
@@ -44,12 +44,7 @@
 				"ms-azuretools.vscode-docker"
 			],
 			"settings": {
-				"terminal.integrated.defaultProfile.linux": "zsh",
-				"terminal.integrated.profiles.linux": {
-					"zsh": {
-						"path": "/bin/zsh"
-					}
-				}
+				"terminal.integrated.defaultProfile.linux": "bash"
 			}
 		}
 	},
