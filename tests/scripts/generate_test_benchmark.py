@@ -29,7 +29,7 @@ def save_meso_nonsquare_benchmark(save_path: Path):
         benchmark_runner = prepare_meso_nonsquare_e2e_runner(scratch_dir, data_dir)
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["denoising", "degibbs", "b1correct", "rician", "designer"]
+        stages: List[DWIStage] = ["denoising", "degibbs", "b1correct", "designer"]
         fa_models: List[DiffusionModelType] = ["dti", "dki", "wdki"]
 
         stats_computer = StatsComputer(benchmark_runner, roi_dir=data_dir)
