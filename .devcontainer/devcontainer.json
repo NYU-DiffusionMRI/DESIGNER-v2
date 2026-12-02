@@ -10,7 +10,7 @@
 		}
 	},
 	"mounts": [
-		"source=${localEnv:DESIGNER_DATA_DIR},target=${localWorkspaceFolder}/data,type=bind",
+		"source=${localEnv:DESIGNER_DATA_DIR},target=${containerWorkspaceFolder}/data,type=bind",
 		"source=${localEnv:USER}-designer-claude-config,target=/home/vscode/.claude,type=volume"
 	],
 	"runArgs": [
