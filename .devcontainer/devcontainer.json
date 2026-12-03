@@ -40,10 +40,18 @@
 				"ms-azuretools.vscode-docker"
 			],
 			"settings": {
-				"terminal.integrated.defaultProfile.linux": "bash"
+				"terminal.integrated.defaultProfile.linux": "bash",
+				// Each checkout (main repo or worktree) uses its own .venv
+				"python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python"
 			}
 		}
 	},
-	// Make sure to open a terminal after the command below has been run. Otherwise, PyPi packages will not be installed, and the "designer" command will be linked to the FSL's "designer" command.
-	"postCreateCommand": "sudo pip install -e . --extra-index-url https://download.pytorch.org/whl/cpu && sudo pip install -r tests/requirements_test.txt -c requirements.txt"
+	// The uv cache (~/.cache/uv) and .venv live on different filesystems, so hardlinking fails; copy silently instead
+	"containerEnv": {
+		"UV_LINK_MODE": "copy"
+	},
+	// Creates .venv from uv.lock and installs designer2 (editable) plus the dev group.
+	// Worktrees don't run this: run `uv sync` once in each new worktree.
+	// Use `uv run designer` (or activate .venv) so FSL's "designer" command doesn't shadow ours.
+	"postCreateCommand": "uv sync --locked"
 }

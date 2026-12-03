@@ -68,3 +68,6 @@ data
 
 
 .worktrees
+
+# uv virtual environment
+.venv/
