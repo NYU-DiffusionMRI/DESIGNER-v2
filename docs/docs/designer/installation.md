@@ -38,22 +38,40 @@ For users who are working on HCP servers and cannot use Docker, DESIGNER may als
 We can then run DESIGNER by running: `singularity run designer2_<tag>.sif designer...`
 
 
-## Installing DESIGNER v2 (if you know what you are doing ;))
+## Installing DESIGNER v2 from source (if you know what you are doing ;))
 
-If running DESIGNER v2 using Docker is not your preferred method, you can try to install DESIGNER v2 as a [Python package](https://pypi.org/project/designer2/). This method requires installation of fsl, mrtrix3, and Tortoise `CreateGradientNonlinearityBMatrix` binary (if you are using gradient nonlinearity correction) on your local machine.
+If running DESIGNER v2 using Docker is not your preferred method, you can install it from source with [uv](https://docs.astral.sh/uv/). DESIGNER v2 is no longer distributed on PyPI, so `pip install designer2` is not supported. This method requires installing DESIGNER's external tools on your local machine yourself (see [Requirements and Dependencies](#requirements-and-dependencies) below), which the Docker image otherwise bundles.
 
-### PIP install
+### Install with uv
 
-The new version of designer consists of a number of updates and improvements to the original implementation. Designer version 2 is written in python and c++ and is an external [Mrtrix3](https://www.mrtrix.org) project.
+Designer version 2 is written in python and c++ and is an external [Mrtrix3](https://www.mrtrix.org) project. Its Python dependencies are pinned in `uv.lock`, and uv installs them into a project-local virtual environment (`.venv`).
 
-Designer can be installed in one line using pip: 
+1. [Install uv](https://docs.astral.sh/uv/getting-started/installation/).
+2. Clone the repository and install DESIGNER together with its Python dependencies:
 ```
-pip install designer2
+git clone https://github.com/NYU-DiffusionMRI/DESIGNER-v2.git
+cd DESIGNER-v2
+uv sync --locked --no-dev
+```
+uv uses the Python version pinned in `.python-version` (3.12) and downloads it if it is not already installed. `uv sync` also compiles DESIGNER's C++ extension (RPG Gibbs correction), which requires a C++ compiler and FFTW (see below).
+
+3. Run DESIGNER and TMI through uv (inside the project repo), or activate the environment first:
+```
+uv run designer ...
+uv run tmi ...
+
+# or
+source .venv/bin/activate
+designer ...
 ```
 
-To upgrade designer to the newest version after it has already been installed, just use the command:
+{: .warning }
+FSL also ships a command named `designer`. Use `uv run designer` or activate `.venv` so that DESIGNER's command takes precedence over FSL's.
+
+To update DESIGNER, pull the latest changes and sync again:
 ```
-pip install --upgrade designer2
+git pull
+uv sync --locked --no-dev
 ```
 
 
@@ -82,21 +100,15 @@ Designer also relies on FSL tools for EPI distortion correction and eddy current
 
 ---
 
-In addition to Mrtrix3 and FSL, designer should automatically install a number of additional python dependencies including:
-- numpy (>=1.21.0,<2.0.0)
-- scipy (>=1.9.0)
-- numpy_groupies (>=0.9.0)
-- antspyx (>=0.3)
-- dipy (>=1.4)
-- tqdm (>=4.62.3)
-- joblib (>=1.2)
-- cvxpy (>=1.2)
-- pandas (>=1.5)
+Depending on the options you use, designer also calls the following external tools, which must be on your `PATH`:
+- [ANTs](https://github.com/ANTsX/ANTs) (e.g. `N4BiasFieldCorrection`, `-ants_motion_correction`)
+- [TORTOISE](https://tortoise.nibib.nih.gov/) `CreateGradientNonlinearityBMatrix` and `CreateNonlinearityDisplacementMap` (gradient nonlinearity correction)
+- FreeSurfer's [SynthStrip](https://surfer.nmr.mgh.harvard.edu/docs/synthstrip/) `mri_synthstrip` and its model weights, with `FREESURFER_HOME` set (`-skullstrip_backend synthstrip`). Its Python dependencies (`torch`, `surfa`) are installed by `uv sync`, so run it from the uv environment.
 
-We recommend that users keep python and pip as up-to-date as possible to ensure that Designer runs smoothly. Designer was originally written in Python 3.9 and is known to be compatible with versions as low as Python 3.7 and up to 3.12. We also recommend that users run Designer within a python environment such as [conda](https://www.anaconda.com), [pyenv](https://github.com/pyenv/pyenv), or whichever you prefer. The choice of environment is up to the user, however environments are useful to manage potential dependency conflict.
+---
 
-{: .warning }
-There is a known [issue](https://github.com/conda/conda/issues/12051) in conda environments on windows and Ubuntu that can prevent the installation of `designer`. The fix is to install `numpy-base` before running the `pip install designer2` command. Additionally, there is a known conflict with numpy 2.0.0 and cvxpy. If you have numpy 2.0.0 installed, try uninstalling it and installing numpy 1.21.0 before running the `pip install designer2` command.
+Building DESIGNER's C++ extension requires a C++ compiler and [FFTW 3](https://www.fftw.org) built with thread support (`--enable-threads`). The build looks for FFTW's headers in `/usr/local/include` and its libraries in `/usr/local/lib`.
 
+---
 
-
+All Python dependencies are installed automatically by `uv sync` from the pinned versions in `uv.lock`; there is no need to install them yourself or to manage a separate conda or pyenv environment. DESIGNER requires Python 3.10 or newer and is developed and tested with Python 3.12.

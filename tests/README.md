@@ -32,8 +32,7 @@ tests/
 ├── e2e_runner_factory.py   # Factory functions for DESIGNER and TMI configurations
 ├── types.py                # Type definitions and validation
 ├── utils.py                # Common utility functions
-├── tolerance_config.yaml   # Tolerance profiles for different datasets
-└── requirements_test.txt   # Test dependencies
+└── tolerance_config.yaml   # Tolerance profiles for different datasets
 ```
 
 ## Test Datasets
@@ -73,9 +72,9 @@ The suite includes tests for multiple datasets with different characteristics:
 
 ### Prerequisites
 
-Test dependencies are automatically installed in the Docker dev container. If not using the dev container, run the following command in the project root to install the required dependencies:
+Test dependencies are declared in the `dev` dependency group of `pyproject.toml` and are automatically installed in the Docker dev container. If not using the dev container, run the following command in the project root to install DESIGNER together with the test dependencies:
 ```bash
-pip install -r tests/requirements_test.txt
+uv sync --locked
 ```
 
 ### Running Tests Locally
@@ -83,13 +82,13 @@ pip install -r tests/requirements_test.txt
 From the project root:
 ```bash
 # Run all tests
-pytest -s -v [--no-cleanup] tests/
+uv run pytest -s -v [--no-cleanup] tests/
 
 # Faster execution: run in parallel (recommended)
-pytest -s -v --dist loadscope -n $NUM_CORES [--no-cleanup] tests/
+uv run pytest -s -v --dist loadscope -n $NUM_CORES [--no-cleanup] tests/
 
 # Run a specific test module (e.g., D1 MESO non-square)
-pytest -s -v tests/test_e2e_D1_meso_nonsquare.py
+uv run pytest -s -v tests/test_e2e_D1_meso_nonsquare.py
 ```
 - `--no-cleanup` option preserves temporary files (DESIGNER's `processing/` directory and TMI's `params/` directory) for debugging.
 - `$NUM_CORES` is the number of cores to use for parallel execution. Can be set to `auto` to use all available cores.
