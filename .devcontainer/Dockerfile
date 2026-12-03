@@ -53,6 +53,9 @@ COPY --from=fftw-builder /usr/local/include/fftw3* /usr/local/include/
 # Link and cache FFTW library
 RUN ldconfig
 
+# Install uv (Python package and environment manager)
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/
+
 ENV FSLDIR=/usr/local/fsl
 ENV FSLOUTPUTTYPE=NIFTI_GZ
 ENV FREESURFER_HOME=/freesurfer
