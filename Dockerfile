@@ -57,22 +57,32 @@ COPY --from=fftw-builder /usr/local/include/fftw3* /usr/local/include/
 # Link and cache FFTW library
 RUN ldconfig
 
+# Install uv (Python package and environment manager)
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/
+# Use the image's Python, compile bytecode for faster startup, copy (not hardlink) from the cache mount
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install -r requirements.txt \
-    --extra-index-url https://download.pytorch.org/whl/cpu \
-    --no-cache-dir
+# Two-step installation for Docker layer caching
+# Step 1: Install dependencies only (cached unless pyproject.toml/uv.lock change)
+COPY pyproject.toml uv.lock .python-version ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-install-project
 
 COPY . .
 
-# Run setup.py (dependencies in requirements.txt are already installed)
-RUN python -m pip install . --no-deps
+# Step 2: Install designer2 itself (builds the C++ extension) as a regular, non-editable package
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-editable
 
 ENV FSLDIR=/usr/local/fsl
 ENV FSLOUTPUTTYPE=NIFTI_GZ
 ENV FREESURFER_HOME=/freesurfer
-ENV PATH="${PATH}:/usr/local/fsl/bin:/usr/local/mrtrix3_build/bin:/usr/local/ants/bin:/usr/local/tortoise/bin:/freesurfer"
+# .venv/bin goes first so our "designer" takes precedence over FSL's "designer"
+ENV PATH="/app/.venv/bin:${PATH}:/usr/local/fsl/bin:/usr/local/mrtrix3_build/bin:/usr/local/ants/bin:/usr/local/tortoise/bin:/freesurfer"
 ENV LD_LIBRARY_PATH="/usr/local/mrtrix3_build/src:/usr/local/mrtrix3_build/core:/usr/local/ants/lib:/usr/local/lib"
 ENV PYTHONPATH="/usr/local/mrtrix3_build/lib"
 RUN echo ". /usr/local/fsl/etc/fslconf/fsl.sh" >> /root/.bashrc
@@ -82,12 +92,9 @@ FROM production AS test
 
 # Copy only the tests directory from the test-context
 COPY --from=test-context . /app/tests
-COPY requirements.txt .
 
-RUN pip install -r tests/requirements_test.txt \
-    -c requirements.txt \
-    --extra-index-url https://download.pytorch.org/whl/cpu \
-    --no-cache-dir
-
-# Also build lib.rpg in-place in case e.g. PYTHONPATH=/app shadows the site-packages install.
-RUN python setup.py build_ext --inplace
+# Add the dev dependency group (pytest etc.) and reinstall designer2 in editable mode.
+# Editable mode builds lib.rpg in-place under /app/lib, so it is importable even when
+# /app shadows the site-packages install (e.g. pytest run from /app).
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked
