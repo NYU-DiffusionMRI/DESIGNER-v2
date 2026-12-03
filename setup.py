@@ -36,7 +36,7 @@ ext_modules = [
 # Package metadata and dependencies live in pyproject.toml.
 # setup.py only handles what pyproject.toml can't express: the C++ extension and data_files.
 setup(
-        packages = find_packages(),
+        packages = find_packages(exclude=["tests", "tests.*"]),
         data_files=[('constant', glob('constant/*'))],
         include_package_data=True,
         ext_modules = ext_modules,
