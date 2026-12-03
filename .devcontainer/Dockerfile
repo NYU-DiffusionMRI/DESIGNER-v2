@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 python:3.12.1-bookworm AS base
+FROM --platform=linux/amd64 python:3.12.4-bookworm AS base
 
 # Copy dependencies from other images
 COPY --from=nyudiffusionmri/fsl:2025-06-16 /usr/local/fsl /usr/local/fsl
