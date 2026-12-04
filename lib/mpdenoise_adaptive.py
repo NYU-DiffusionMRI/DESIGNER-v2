@@ -63,7 +63,7 @@ except Exception:
 warnings.filterwarnings("ignore")
 
 
-class MP(object):
+class MP:
     def __init__(self, dwi, kernel, patchtype, patchsize, shrinkage, algorithm, crop, n_cores=-1):
         self.n_cores = n_cores
 
@@ -116,7 +116,7 @@ class MP(object):
                 self.patchsize = dwi.shape[-1] + 1
             if not isinstance(self.patchsize, int):
                 self.patchsize = self.patchsize.astype(int)
-            pi, pj, pk = np.where(np.ones((self.kernel)))
+            pi, pj, pk = np.where(np.ones(self.kernel))
             patchcoords = np.vstack((pi, pj, pk)).T
             self.pos_distances = np.sum((patchcoords - k) ** 2, axis=1)
 
@@ -246,7 +246,7 @@ class MP(object):
 
     def eig_shrink(self, vals, gamma):
         t = 1 + np.sqrt(gamma)
-        s = np.zeros((vals.shape))
+        s = np.zeros(vals.shape)
         x = vals[vals > t]
         s[vals > t] = np.sqrt((x**2 - gamma - 1) ** 2 - 4 * gamma) / x
         return np.diag(s)

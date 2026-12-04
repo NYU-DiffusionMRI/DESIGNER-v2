@@ -1168,11 +1168,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                                     % (rpe_dir, str(i), rpeb0s_dir, str(i))
                                 )
                                 if i != 0:
-                                    rpelist = rpelist + " {}/rpeb0_{}.nii".format(
-                                        rpeb0s_dir, str(i)
-                                    )
+                                    rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
                                 else:
-                                    rpelist = "{}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                    rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
 
                             # rigid register to unbiased population template
                             run.command(
@@ -1300,11 +1298,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                                     % (rpe_dir, str(i), rpeb0s_dir, str(i))
                                 )
                                 if i != 0:
-                                    rpelist = rpelist + " {}/rpeb0_{}.nii".format(
-                                        rpeb0s_dir, str(i)
-                                    )
+                                    rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
                                 else:
-                                    rpelist = "{}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                    rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
                             # rigid register to unbiased population template
                             run.command(
                                 'population_template %s -type rigid -transformed_dir "%s"/transformed "%s"/template.nii '
@@ -1566,9 +1562,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                                 % (rpe_dir, str(i), rpeb0s_dir, str(i))
                             )
                             if i != 0:
-                                rpelist = rpelist + " {}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
                             else:
-                                rpelist = "{}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
                         # rigid register to unbiased population template
                         run.command(
                             'population_template "%s" -type rigid -transformed_dir "%s"/transformed "%s"/template.nii '

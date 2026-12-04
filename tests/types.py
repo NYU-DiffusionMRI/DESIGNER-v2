@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List, Literal, NotRequired, TypedDict, get_args
+from typing import Literal, NotRequired, TypedDict, get_args
 
 DWIStage = Literal["denoising", "degibbs", "topup", "eddy", "b1correct", "designer"]
 DiffusionModelType = Literal["smi", "dti", "dki", "wdki"]
@@ -20,10 +20,10 @@ class DWIImagePath(TypedDict):
 
 
 class StatsDict(TypedDict):
-    wm: List[float]
-    roi1: List[float]
-    roi2: List[float]
-    voxel: List[float]
+    wm: list[float]
+    roi1: list[float]
+    roi2: list[float]
+    voxel: list[float]
 
 
 class ToleranceProfile(TypedDict):

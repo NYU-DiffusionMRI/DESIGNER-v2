@@ -83,7 +83,7 @@ def _blas_uncap():
         yield
 
 
-class SMI(object):
+class SMI:
     def __init__(
         self,
         bval,

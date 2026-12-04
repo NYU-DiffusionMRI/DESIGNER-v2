@@ -13,7 +13,7 @@ from tqdm import tqdm
 from lib.mpunits import vectorize
 
 
-class TensorFitting(object):
+class TensorFitting:
     def __init__(self, grad, n_cores):
         self.grad = grad
         self.n_cores = n_cores
@@ -182,7 +182,7 @@ class TensorFitting(object):
                 _ = prob.solve()
                 dt = x.value.squeeze()
         except Exception:
-            dt = np.zeros((b.shape[1]))
+            dt = np.zeros(b.shape[1])
 
         return dt
 
@@ -610,7 +610,7 @@ class TensorFitting(object):
     def outlierdetection(self, dt, mask, dir, akc_lowerlim, akc_upperlim):
 
         nvxls = dt.shape[1]
-        akc_mask = np.zeros((nvxls))
+        akc_mask = np.zeros(nvxls)
         # nblocks = 200
         nblocks = 4
 

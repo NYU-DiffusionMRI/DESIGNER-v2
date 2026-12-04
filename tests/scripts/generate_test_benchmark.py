@@ -2,9 +2,9 @@ import argparse
 import multiprocessing
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-from typing import Callable, Dict, List, Tuple
 
 from tests.e2e_runner_factory import (
     prepare_complex_data_e2e_runner,
@@ -29,8 +29,8 @@ def save_meso_nonsquare_benchmark(save_path: Path):
         benchmark_runner = prepare_meso_nonsquare_e2e_runner(scratch_dir, data_dir)
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["denoising", "degibbs", "b1correct", "designer"]
-        fa_models: List[DiffusionModelType] = ["dti", "dki", "wdki"]
+        stages: list[DWIStage] = ["denoising", "degibbs", "b1correct", "designer"]
+        fa_models: list[DiffusionModelType] = ["dti", "dki", "wdki"]
 
         stats_computer = StatsComputer(benchmark_runner, roi_dir=data_dir)
         stats_computer.save_benchmark(save_path, stages, fa_models)
@@ -60,8 +60,8 @@ def save_meso_eddy_benchmark(save_path: Path, *, without_bids: bool = False):
         )
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["eddy", "designer"]
-        fa_models: List[DiffusionModelType] = ["dti", "dki", "wdki"]
+        stages: list[DWIStage] = ["eddy", "designer"]
+        fa_models: list[DiffusionModelType] = ["dti", "dki", "wdki"]
 
         stats_computer = StatsComputer(benchmark_runner, roi_dir=data_dir)
         stats_computer.save_benchmark(save_path, stages, fa_models)
@@ -85,8 +85,8 @@ def save_meso_degibbs_benchmark(save_path: Path):
         benchmark_runner = prepare_meso_degibbs_e2e_runner(scratch_dir, data_dir)
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["designer"]
-        fa_models: List[DiffusionModelType] = ["dti", "dki", "wdki"]
+        stages: list[DWIStage] = ["designer"]
+        fa_models: list[DiffusionModelType] = ["dti", "dki", "wdki"]
 
         stats_computer = StatsComputer(benchmark_runner, roi_dir=data_dir)
         stats_computer.save_benchmark(save_path, stages, fa_models)
@@ -110,8 +110,8 @@ def save_high_resolution_benchmark(save_path: Path):
         benchmark_runner = prepare_high_resolution_e2e_runner(scratch_dir, data_dir)
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["denoising", "degibbs", "designer"]
-        fa_models: List[DiffusionModelType] = ["dti", "dki", "wdki"]
+        stages: list[DWIStage] = ["denoising", "degibbs", "designer"]
+        fa_models: list[DiffusionModelType] = ["dti", "dki", "wdki"]
 
         stats_computer = StatsComputer(benchmark_runner, roi_dir=data_dir)
         stats_computer.save_benchmark(save_path, stages, fa_models)
@@ -135,8 +135,8 @@ def save_complex_data_benchmark(save_path: Path):
         benchmark_runner = prepare_complex_data_e2e_runner(scratch_dir, data_dir)
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["denoising", "degibbs", "eddy", "designer"]
-        fa_models: List[DiffusionModelType] = ["dti", "dki", "wdki"]
+        stages: list[DWIStage] = ["denoising", "degibbs", "eddy", "designer"]
+        fa_models: list[DiffusionModelType] = ["dti", "dki", "wdki"]
 
         valid_echo_times = [60.0]
         stats_computer = StatsComputer(
@@ -163,8 +163,8 @@ def save_heal_coronal_benchmark(save_path: Path):
         benchmark_runner = prepare_heal_coronal_e2e_runner(scratch_dir, data_dir)
         benchmark_runner.run()
 
-        stages: List[DWIStage] = ["denoising", "degibbs", "designer"]
-        fa_models: List[DiffusionModelType] = ["dti"]
+        stages: list[DWIStage] = ["denoising", "degibbs", "designer"]
+        fa_models: list[DiffusionModelType] = ["dti"]
 
         stats_computer = StatsComputer(
             benchmark_runner, roi_dir=data_dir, with_skull_stripping=True
@@ -186,7 +186,7 @@ def save_meso_eddy_wo_bids_benchmark(save_path: Path):
     return save_meso_eddy_benchmark(save_path, without_bids=True)
 
 
-def get_available_benchmarks() -> Dict[str, Tuple[Callable, str, str]]:
+def get_available_benchmarks() -> dict[str, tuple[Callable, str, str]]:
     """Returns a mapping of benchmark IDs to their (function, filename, description)."""
     return {
         "D1": (save_meso_nonsquare_benchmark, "D1_meso_nonsquare.json", "MESO non-square matrix"),
@@ -236,7 +236,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def run_single_benchmark(func: Callable, save_path: Path) -> Tuple[str, bool, str]:
+def run_single_benchmark(func: Callable, save_path: Path) -> tuple[str, bool, str]:
     """Run a single benchmark with proper error handling and cleanup.
     Returns: (benchmark_name, success, error_message)"""
     try:

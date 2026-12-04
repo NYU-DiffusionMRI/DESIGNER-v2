@@ -1221,7 +1221,7 @@ def execute():  # pylint: disable=unused-variable
             noutlier = np.sum(akc_mask)
             count = 0
             improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
-            print("Number of outliers: {}".format(np.sum(mask)))
+            print(f"Number of outliers: {np.sum(mask)}")
 
             # ==========================iteration===========================
             if app.ARGS.thresh_criteria:
@@ -1234,11 +1234,11 @@ def execute():  # pylint: disable=unused-variable
 
             while np.any(akc_mask):
                 count = count + 1
-                print("iteration {}".format(count))
+                print(f"iteration {count}")
                 noutlier0 = np.sum(akc_mask)
 
                 # iterate b0-restore
-                print("Start correction {}".format(count))
+                print(f"Start correction {count}")
                 dwi_new = _apply_db0restore(
                     "slope",
                     akc_mask,
@@ -1309,11 +1309,11 @@ def execute():  # pylint: disable=unused-variable
                 akc_mask = akc_mask.astype(bool)
                 noutlier = np.sum(akc_mask)
                 improve = (noutlier0 - noutlier) / noutlier0
-                print("nOutlier {}".format(np.sum(akc_mask)))
+                print(f"nOutlier {np.sum(akc_mask)}")
                 # print('{} > {}'.format(improve, thresh))
 
                 logger.info(
-                    "Outlier correction iteration {}".format(count),
+                    f"Outlier correction iteration {count}",
                     extra={"num_outliers": str(np.sum(akc_mask))},
                 )
                 if improve < thresh:
@@ -1340,7 +1340,7 @@ def execute():  # pylint: disable=unused-variable
             # save new b0
             newdwi = {}
             b0_idx = np.where(bval_dki < 0.01)[0]
-            np.savetxt("{}/b0_indices.txt".format(outdir), b0_idx, fmt="%d")
+            np.savetxt(f"{outdir}/b0_indices.txt", b0_idx, fmt="%d")
             newdwi["b0"] = dwi_new[:, :, :, b0_idx]
             save_params(newdwi, mif, model="dki", outdir=outdir)
 
@@ -1883,7 +1883,7 @@ def execute():  # pylint: disable=unused-variable
                     noutlier = np.sum(akc_mask)
                     count = 0
                     improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
-                    print("Number of outliers: {}".format(np.sum(mask)))
+                    print(f"Number of outliers: {np.sum(mask)}")
 
                     # # ====================================iteration===================================
                     # iteration
@@ -1893,15 +1893,15 @@ def execute():  # pylint: disable=unused-variable
                         thresh = 0.05
 
                     if improve > thresh:
-                        print("{} > {}".format(improve, thresh))
+                        print(f"{improve} > {thresh}")
 
                     while np.any(akc_mask):
                         count = count + 1
-                        print("iteration {}".format(count))
+                        print(f"iteration {count}")
                         noutlier0 = np.sum(akc_mask)
 
                         # iterate b0-restore
-                        print("Start correction {}".format(count))
+                        print(f"Start correction {count}")
                         dwi_new = _apply_db0restore(
                             "slope",
                             akc_mask,
@@ -1956,11 +1956,11 @@ def execute():  # pylint: disable=unused-variable
                         akc_mask = akc_mask.astype(bool)
                         noutlier = np.sum(akc_mask)
                         improve = (noutlier0 - noutlier) / noutlier0
-                        print("nOutlier {}".format(np.sum(akc_mask)))
+                        print(f"nOutlier {np.sum(akc_mask)}")
                         # print('{} > {}'.format(improve, thresh))
 
                         logger.info(
-                            "Outlier correction iteration {} for TE={}".format(count, te),
+                            f"Outlier correction iteration {count} for TE={te}",
                             extra={"num_outliers": str(np.sum(akc_mask))},
                         )
                         if improve < thresh:
@@ -1983,7 +1983,7 @@ def execute():  # pylint: disable=unused-variable
                     # save new b0
                     newdwi = {}
                     b0_idx = np.where(bval_dki < 0.01)[0]
-                    np.savetxt("{}/b0_indices.txt".format(outdir), b0_idx, fmt="%d")
+                    np.savetxt(f"{outdir}/b0_indices.txt", b0_idx, fmt="%d")
                     newdwi["b0"] = dwi_new[:, :, :, b0_idx]
                     save_params(newdwi, mif, model="dki", outdir=outdir)
 
@@ -2011,7 +2011,7 @@ def execute():  # pylint: disable=unused-variable
                     save_params(outlier_mask, mif, model="dki", outdir=outdir)
 
                     logger.info(
-                        "b0-restore AKC outlier post-processing completed for TE={}.".format(te),
+                        f"b0-restore AKC outlier post-processing completed for TE={te}.",
                         extra={"num_outliers": str(np.sum(akc_mask))},
                     )
                 else:

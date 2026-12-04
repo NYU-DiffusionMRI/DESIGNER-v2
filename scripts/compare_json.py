@@ -1,7 +1,7 @@
 import argparse
 import json
 from dataclasses import dataclass, field
-from typing import Any, List
+from typing import Any
 
 import numpy as np
 
@@ -26,7 +26,7 @@ class StatsSummary:
 
 def load_and_compare_json(file1_path: str, file2_path: str, tolerance: float = 1e-10) -> bool:
     # Load JSON files while preserving order
-    with open(file1_path, "r") as f1, open(file2_path, "r") as f2:
+    with open(file1_path) as f1, open(file2_path) as f2:
         data1 = json.load(f1)
         data2 = json.load(f2)
 
@@ -41,7 +41,7 @@ def load_and_compare_json(file1_path: str, file2_path: str, tolerance: float = 1
             return "std"
         return str(index)
 
-    def format_list_path(path: List[str]) -> str:
+    def format_list_path(path: list[str]) -> str:
         """Format path with descriptive names for special indices."""
         result = []
         for p in path:
@@ -94,7 +94,7 @@ def load_and_compare_json(file1_path: str, file2_path: str, tolerance: float = 1
         elif "wm_ratio" in path_lower:
             update_diff_stats(stats_summary.wm_ratio, abs_diff, max_rel_diff, path, v1, v2)
 
-    def compare_values(v1: Any, v2: Any, path: List[str]) -> bool:
+    def compare_values(v1: Any, v2: Any, path: list[str]) -> bool:
         current_path = format_list_path(path)
         is_equal = True
 

@@ -61,7 +61,7 @@ except Exception:
     threadpool_limits = None
 
 
-class MP(object):
+class MP:
     def __init__(self, dwi, kernel, step, shrinkage, algorithm, crop, n_cores):
         from skimage.util.shape import view_as_windows
 
@@ -134,7 +134,7 @@ class MP(object):
         eigenvalue shrinkage
         """
         t = 1 + np.sqrt(gamma)
-        s = np.zeros((vals.shape))
+        s = np.zeros(vals.shape)
         x = vals[vals > t]
         s[vals > t] = np.sqrt((x**2 - gamma - 1) ** 2 - 4 * gamma) / x
         return np.diag(s)

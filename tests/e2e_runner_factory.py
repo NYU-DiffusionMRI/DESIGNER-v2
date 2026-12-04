@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import List
 
 from tests.e2e_runners import E2ERunner
 from tests.types import DiffusionModelType
@@ -38,7 +37,7 @@ def prepare_meso_nonsquare_e2e_runner(
         input_files = ["meso_slice_crop.nii.gz", "research_slice_crop.nii.gz"]
     input_paths = [data_dir / file for file in input_files]
 
-    diffusion_models: List[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
+    diffusion_models: list[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
 
     runner = E2ERunner(
         scratch_dir=scratch_dir,
@@ -81,7 +80,7 @@ def prepare_meso_eddy_e2e_runner(
         input_files = ["meso_ds.nii.gz", "research_ds.nii.gz"]
     input_paths = [data_dir / file for file in input_files]
 
-    diffusion_models: List[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
+    diffusion_models: list[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
 
     runner = E2ERunner(
         scratch_dir=scratch_dir,
@@ -100,7 +99,7 @@ def prepare_meso_degibbs_e2e_runner(scratch_dir: Path, data_dir: Path) -> E2ERun
     input_files = ["meso_slice.nii.gz", "research_slice.nii.gz"]
     input_paths = [data_dir / file for file in input_files]
 
-    diffusion_models: List[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
+    diffusion_models: list[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
 
     runner = E2ERunner(
         scratch_dir=scratch_dir,
@@ -126,7 +125,7 @@ def prepare_high_resolution_e2e_runner(scratch_dir: Path, data_dir: Path) -> E2E
     input_files = ["dif1_slice.nii.gz", "dif2_slice.nii.gz"]
     input_paths = [data_dir / file for file in input_files]
 
-    diffusion_models: List[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
+    diffusion_models: list[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
 
     runner = E2ERunner(
         scratch_dir=scratch_dir,
@@ -178,7 +177,7 @@ def prepare_complex_data_e2e_runner(scratch_dir: Path, data_dir: Path) -> E2ERun
     input_files = ["dwi1_ds.nii.gz", "dwi2_ds.nii.gz"]
     input_paths = [data_dir / file for file in input_files]
 
-    diffusion_models: List[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
+    diffusion_models: list[DiffusionModelType] = ["smi", "dti", "dki", "wdki"]
 
     runner = E2ERunner(
         scratch_dir=scratch_dir,
@@ -206,7 +205,7 @@ def prepare_heal_coronal_e2e_runner(scratch_dir: Path, data_dir: Path) -> E2ERun
     input_files = ["dwi1_ds.nii.gz", "dwi2_ds.nii.gz"]
     input_paths = [data_dir / file for file in input_files]
 
-    diffusion_models: List[DiffusionModelType] = ["dti"]
+    diffusion_models: list[DiffusionModelType] = ["dti"]
 
     runner = E2ERunner(
         scratch_dir=scratch_dir,

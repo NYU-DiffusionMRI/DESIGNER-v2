@@ -6,7 +6,6 @@ import shutil
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 
@@ -52,8 +51,8 @@ def _expand_readout_times(
     readout_time: float | Sequence[float] | None,
     n_volumes: int,
     *,
-    n_forward: Optional[int] = None,
-    n_reverse: Optional[int] = None,
+    n_forward: int | None = None,
+    n_reverse: int | None = None,
 ) -> list[float]:
     if readout_time is None:
         return [0.1] * n_volumes
@@ -188,7 +187,7 @@ def compute_jacobian_weight_for_rpe_all(
     force_remove(jac)
 
 
-def _query_cuda_version() -> Optional[float]:
+def _query_cuda_version() -> float | None:
     """Return the CUDA version reported by nvidia-smi, or None if no GPU is usable."""
     try:
         output = subprocess.run(["nvidia-smi"], check=True, text=True, capture_output=True).stdout
@@ -289,9 +288,9 @@ def run_fsl_eddy(
     *,
     eddy_exe: str = "eddy",
     eddy_opts: str = "",
-    topup_prefix: Optional[str] = None,
-    pe_dir: Optional[str] = None,
-    grad_file: Optional[str] = None,
+    topup_prefix: str | None = None,
+    pe_dir: str | None = None,
+    grad_file: str | None = None,
     readout_time: float | Sequence[float] | None = None,
     dfields: bool = False,
 ):
@@ -349,7 +348,7 @@ def run_topup_and_prepare_for_eddy(
     scratch_dir: str | Path,
     skullstrip_backend: str,
     *,
-    acqp_file: Optional[str] = None,
+    acqp_file: str | None = None,
     include_field_map: bool = False,
 ) -> tuple[str, str]:
     """
