@@ -971,13 +971,13 @@ class TensorFitting(object):
 
         # first identify and remove outliers in dt
         if flag_dti:
-            outlier_range = (1, 99)
+            outlier_range = (1, 99)  # noqa: F841  # see #165
             all_tinds = np.arange(6)
             trace = [0, 3, 5]
             nontrace = np.delete(all_tinds, trace)
             DD, WT = self.create_dw_tensors(dt, order=2)
         else:
-            outlier_range = (5, 95)
+            outlier_range = (5, 95)  # noqa: F841  # see #165
             all_tinds = np.arange(21)
             trace = [0, 3, 5, 6, 9, 11, 16, 18, 20]
             nontrace = np.delete(all_tinds, trace)
@@ -1064,7 +1064,6 @@ class TensorFitting(object):
 
         # print('PR')
         # compress the training data for speed
-        npars = 15
         x = np.log(s_training)
         # u,s,v = np.linalg.svd((x - x.mean()) / x.std(), full_matrices=False)
         # reduced_dim = v[:,npars:]
@@ -1105,7 +1104,6 @@ class TensorFitting(object):
         # import pdb; pdb.set_trace()
 
         dt_poly[~np.isfinite(dt_poly)] = 0
-        s0_poly = dt_poly[0, :]
         dt_poly = dt_poly[1:, :]
         D_apprSq = 1 / (np.sum(dt_poly[(0, 3, 5), :], axis=0) / 3) ** 2
         if not flag_dti:

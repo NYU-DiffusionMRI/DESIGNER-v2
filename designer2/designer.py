@@ -391,7 +391,7 @@ def execute():  # pylint: disable=unused-variable
         rpe_bvec = base + ".bvec"
         rpe_json = base + ".json"
 
-        rpe_metadata = get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
+        get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
 
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner

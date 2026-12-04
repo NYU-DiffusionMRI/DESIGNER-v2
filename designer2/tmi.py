@@ -1115,7 +1115,6 @@ def execute():  # pylint: disable=unused-variable
             # print("============AKC mask============")
             outlier_inds = np.array(np.where(mask > 0))
             # n=np.shape(outlier_inds)[-1]
-            dwi_norm = abs(dwi_dki) / np.amax(dwi_dki, axis=(0, 1, 2))
             akc_mask_new = akc_out(outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3)
 
             outlier_mask = {}
@@ -1198,7 +1197,6 @@ def execute():  # pylint: disable=unused-variable
             xx = np.shape(mask)[0]
             yy = np.shape(mask)[1]
             zz = np.shape(mask)[2]
-            dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
             akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
             for i in range(np.shape(akc_d)[0]):
                 akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1221,7 +1219,6 @@ def execute():  # pylint: disable=unused-variable
             # akc_dirs_mask[np.where(akc_dirs_mask>0) and np.where(akc_dirs_temp>1)]=0
 
             noutlier = np.sum(akc_mask)
-            c = np.sum(akc_mask) + 1
             count = 0
             improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
             print("Number of outliers: {}".format(np.sum(mask)))
@@ -1274,7 +1271,6 @@ def execute():  # pylint: disable=unused-variable
                 akc_mask_copy = akc_mask.copy()
 
                 # akc mask
-                dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
                 akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
                 for i in range(np.shape(akc_d)[0]):
                     akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1789,7 +1785,6 @@ def execute():  # pylint: disable=unused-variable
                     # print("============AKC mask============")
                     outlier_inds = np.array(np.where(mask > 0))
                     # n=np.shape(outlier_inds)[-1]
-                    dwi_norm = abs(dwi_dki) / np.amax(dwi_dki, axis=(0, 1, 2))
                     akc_mask_new = akc_out(
                         outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3
                     )
@@ -1872,7 +1867,6 @@ def execute():  # pylint: disable=unused-variable
                     xx = np.shape(mask)[0]
                     yy = np.shape(mask)[1]
                     zz = np.shape(mask)[2]
-                    dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
                     akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
                     for i in range(np.shape(akc_d)[0]):
                         akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1887,7 +1881,6 @@ def execute():  # pylint: disable=unused-variable
                     akc_mask = akc_mask.astype(bool)
 
                     noutlier = np.sum(akc_mask)
-                    c = np.sum(akc_mask) + 1
                     count = 0
                     improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
                     print("Number of outliers: {}".format(np.sum(mask)))
@@ -1939,7 +1932,6 @@ def execute():  # pylint: disable=unused-variable
                         akc_mask_copy = akc_mask.copy()
 
                         # akc mask
-                        dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
                         akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
                         for i in range(np.shape(akc_d)[0]):
                             akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(

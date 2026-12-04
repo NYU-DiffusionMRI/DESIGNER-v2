@@ -238,7 +238,7 @@ def run_degibbs(pf, pe_dir, orig_stride):
     print("...RPG degibbsing...")
     start_time = time.time()
 
-    n_cores = app.ARGS.n_cores
+    n_cores = app.ARGS.n_cores  # noqa: F841  # see #165
 
     print("Gibbs correction with parameters:")
     # print('phase-encoding direction = %s' % (pe_dir))
@@ -335,7 +335,7 @@ def run_degibbs_flexible(input_file, pf, pe_dir, orig_stride, output_prefix="wor
     print(f"...RPG degibbsing {output_prefix}...")
     start_time = time.time()
 
-    n_cores = app.ARGS.n_cores
+    n_cores = app.ARGS.n_cores  # noqa: F841  # see #165
 
     strides_orig = [x for x in orig_stride.split(",")]
     orient_orig = [abs(int(i)) for i in strides_orig]
@@ -700,7 +700,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     else:
         flag_variable_bshape = True
 
-    readout_time_per_volume = (
+    readout_time_per_volume = (  # noqa: F841  # see #165
         np.asarray(dwi_metadata.get("readout_time"))
         if dwi_metadata.get("readout_time") is not None
         else None

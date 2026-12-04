@@ -383,7 +383,6 @@ class SMI(object):
         f = f[: self.n_training]
         f_fw = f_fw[keep]
         f_fw = f_fw[: self.n_training]
-        f_extra = 1 - f - f_fw
 
         # diffusivities
         Da = (
@@ -1152,7 +1151,6 @@ class SMI(object):
             f = 1 - f_fw
 
         s0 = np.ones((len(f), 1))
-        f_extra = 1 - f - f_fw
 
         kernel_params = np.hstack((s0, f, self.prior[:, 1:4], f_fw, self.prior[:, 5:]))
         shells = self.table_4d[[0, 1, 3], :]
@@ -1564,9 +1562,9 @@ class SMI(object):
 
         plm_rect = plm_rect_all
         if lmax == 2:
-            pl_rect = np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T
+            pl_rect = np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T  # noqa: F841  # see #165
         elif lmax == 4:
-            pl_rect = np.stack(
+            pl_rect = np.stack(  # noqa: F841  # see #165
                 (
                     np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T,
                     np.sqrt(np.sum(plm_rect[5:14, :] ** 2, axis=3)).T,
@@ -1574,7 +1572,7 @@ class SMI(object):
                 axis=0,
             )
         elif lmax == 6:
-            pl_rect = np.stack(
+            pl_rect = np.stack(  # noqa: F841  # see #165
                 (
                     np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T,
                     np.sqrt(np.sum(plm_rect[5:14, :] ** 2, axis=3)).T,
@@ -1583,7 +1581,7 @@ class SMI(object):
                 axis=0,
             )
         elif lmax == 8:
-            pl_rect = np.stack(
+            pl_rect = np.stack(  # noqa: F841  # see #165
                 (
                     np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T,
                     np.sqrt(np.sum(plm_rect[5:14, :] ** 2, axis=3)).T,
