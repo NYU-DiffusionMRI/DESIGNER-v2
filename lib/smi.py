@@ -1533,8 +1533,8 @@ class SMI(object):
         epsilon_all = np.zeros(n_odfs)
         plm_rect_all = np.zeros((n_lm, n_odfs))
 
-        for i in range(n_odfs):
-            objfun = lambda epsilon, leb_weights, y_lm_n, plm: abs(
+        def objfun(epsilon, leb_weights, y_lm_n, plm):
+            return abs(
                 leb_weights
                 @ (
                     abs(y_lm_n @ np.hstack((1 / np.sqrt(4 * np.pi), plm)) - epsilon)
@@ -1542,6 +1542,8 @@ class SMI(object):
                     - epsilon
                 )
             )
+
+        for i in range(n_odfs):
             epsilon_all[i] = sco.fmin(
                 func=objfun, x0=0.1, ftol=1e-5, maxiter=1000, args=(leb_weights, y_lm_n, plm[:, i])
             )
