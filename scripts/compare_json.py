@@ -99,7 +99,7 @@ def load_and_compare_json(file1_path: str, file2_path: str, tolerance: float = 1
         is_equal = True
 
         # Check for different types
-        if type(v1) != type(v2):
+        if type(v1) is not type(v2):
             differences.append(
                 f"Type mismatch at {current_path}: {type(v1).__name__} vs {type(v2).__name__}"
             )

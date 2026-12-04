@@ -48,7 +48,7 @@ def run_mppca(args_extent, args_phase, args_shrinkage, args_algorithm, dwi_metad
 
     if args_extent:
         extent = args_extent
-        if type(extent) == str:
+        if isinstance(extent, str):
             extent = extent.split(",")
             extent = [int(i) for i in extent]
     else:

@@ -871,7 +871,7 @@ def execute():  # pylint: disable=unused-variable
 
     if app.ARGS.fit_constraints:
         constraints = app.ARGS.fit_constraints
-        if type(constraints) == str:
+        if isinstance(constraints, str):
             constraints = constraints.split(",")
             constraints = [int(i) for i in constraints]
         else:
@@ -2354,7 +2354,7 @@ def execute():  # pylint: disable=unused-variable
 
             if app.ARGS.compartments:
                 compartments = app.ARGS.compartments
-                if type(compartments) == str:
+                if isinstance(compartments, str):
                     compartments = compartments.split(",")
                     compartments = [str(i) for i in compartments]
                 else:
