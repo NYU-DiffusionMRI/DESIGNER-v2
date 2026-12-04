@@ -22,7 +22,7 @@ def resolve_is_ge(scanner: str) -> bool:
     Returns:
         True if TORTOISE should be passed --isGE
     """
-    return scanner == 'ge'
+    return scanner == "ge"
 
 
 def compute_warp(
@@ -50,17 +50,18 @@ def compute_warp(
     """
     from mrtrix3 import run
 
-    isge_flag = ' --isGE' if resolve_is_ge(scanner) else ''
-    run.command(f'CreateGradientNonlinearityBMatrix -f {ref_volume_nii} -g {coeff_file}{isge_flag}')
+    isge_flag = " --isGE" if resolve_is_ge(scanner) else ""
+    run.command(f"CreateGradientNonlinearityBMatrix -f {ref_volume_nii} -g {coeff_file}{isge_flag}")
 
     # Output names derive from ref_volume_nii's own basename, not out_prefix.
     ref_stem, _ = splitext_(str(ref_volume_nii))
-    itk_field = f'{ref_stem}_gradwarp_field.nii'
+    itk_field = f"{ref_stem}_gradwarp_field.nii"
 
-    rel_warp = f'{out_prefix}_warp_rel.nii.gz'
+    rel_warp = f"{out_prefix}_warp_rel.nii.gz"
     # TORTOISE chooses mk_displacement_siemens by coefficient file format.
-    _itk_field_to_fsl_rel_warp(itk_field, ref_volume_nii, rel_warp,
-                               siemens_grad=Path(coeff_file).suffix == '.grad')
+    _itk_field_to_fsl_rel_warp(
+        itk_field, ref_volume_nii, rel_warp, siemens_grad=Path(coeff_file).suffix == ".grad"
+    )
     force_remove(itk_field)
     return rel_warp
 
@@ -83,7 +84,7 @@ def derive_graddev(
         known TORTOISE bug, fixed by the caller's sanitization)
     """
     ref_stem, _ = splitext_(str(ref_volume_nii))
-    return f'{ref_stem}_graddev_c.nii'
+    return f"{ref_stem}_graddev_c.nii"
 
 
 def _lps_disp_to_fsl_rel(disp_lps, affine):
@@ -116,7 +117,7 @@ def _center_siemens_displacement(disp, affine):
     # TORTOISEV4 mk_displacement_siemens adds half of these two diagonal entries to the
     # physical origin. On an oblique grid this need not be half of voxel i,j.
     axes = affine[:3, :3]
-    offset_mm = 0.5 * np.array([axes[0, 0], axes[1, 1], 0.])
+    offset_mm = 0.5 * np.array([axes[0, 0], axes[1, 1], 0.0])
     offset_vox = np.linalg.solve(axes, offset_mm)
     for axis, shift in enumerate(offset_vox):
         n = disp.shape[axis]
@@ -160,18 +161,21 @@ def _itk_field_to_fsl_rel_warp(
 
     ref_img = nib.load(str(ref_volume_nii))
     field_img = nib.load(str(itk_field_path))
-    if (field_img.shape[:3] != ref_img.shape[:3]
-            or not np.allclose(field_img.affine, ref_img.affine, rtol=0, atol=1e-4)):
-        raise MRtrixError('TORTOISE displacement field and reference volume must share a spatial grid.')
+    if field_img.shape[:3] != ref_img.shape[:3] or not np.allclose(
+        field_img.affine, ref_img.affine, rtol=0, atol=1e-4
+    ):
+        raise MRtrixError(
+            "TORTOISE displacement field and reference volume must share a spatial grid."
+        )
     disp = np.asarray(field_img.dataobj, dtype=np.float64).reshape(*ref_img.shape[:3], 3)
     if siemens_grad:
         disp = _center_siemens_displacement(disp, ref_img.affine)
     rel = _lps_disp_to_fsl_rel(disp, ref_img.affine).astype(np.float32)
 
-    tmp_path = f'{Path(str(out_rel_warp_path)).name.removesuffix(".nii.gz")}_from_itk_tmp.nii.gz'
+    tmp_path = f"{Path(str(out_rel_warp_path)).name.removesuffix('.nii.gz')}_from_itk_tmp.nii.gz"
     nib.save(nib.Nifti1Image(rel, ref_img.affine, ref_img.header), tmp_path)
     run.command(
-        f'convertwarp --rel --ref={ref_volume_nii} --warp1={tmp_path} '
-        f'--relout --out={out_rel_warp_path}'
+        f"convertwarp --rel --ref={ref_volume_nii} --warp1={tmp_path} "
+        f"--relout --out={out_rel_warp_path}"
     )
     force_remove(tmp_path)

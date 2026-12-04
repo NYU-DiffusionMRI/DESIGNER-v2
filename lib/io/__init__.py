@@ -1,1 +1,1 @@
-from .image import load_mrtrix, save_mrtrix, Image
+from .image import Image, load_mrtrix, save_mrtrix
