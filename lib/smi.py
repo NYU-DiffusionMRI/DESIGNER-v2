@@ -280,7 +280,7 @@ class SMI(object):
                 self.beta[self.b < 0.05] = 1
             else:
                 self.beta[self.b < 50] = 1
-        except:
+        except Exception:
             raise Exception("mismatch between input bshape and gradients, please check")
 
         if not self.merge_distance:

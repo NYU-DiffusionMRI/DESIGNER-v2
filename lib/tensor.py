@@ -180,7 +180,7 @@ class TensorFitting(object):
                 prob = cp.Problem(objective, constraints)
                 _ = prob.solve()
                 dt = x.value.squeeze()
-        except:
+        except Exception:
             dt = np.zeros((b.shape[1]))
 
         return dt
@@ -627,7 +627,7 @@ class TensorFitting(object):
                 )
                 for i in range(1, nblocks + 1)
             )
-        except:
+        except Exception:
             N = 1000
             akc_mask = Parallel(n_jobs=8)(
                 delayed(self.compute_outliers)(
@@ -648,7 +648,7 @@ class TensorFitting(object):
                 )
                 for i in range(1, nblocks + 1)
             )
-        except:
+        except Exception:
             N = 1000
             akc_d = Parallel(n_jobs=8)(
                 delayed(self.akc_dirs)(

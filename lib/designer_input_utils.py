@@ -83,7 +83,7 @@ def get_input_info(input, fslbval, fslbvec, bids):
             if not os.path.exists(i):
                 telist = None
                 break
-    except:
+    except Exception:
         bshapelist = None
         telist = None
 
@@ -94,7 +94,7 @@ def get_input_info(input, fslbval, fslbvec, bids):
         phase_flist = [splitext_(i) for i in phase_list]
         phase_nlist = [i[0] for i in phase_flist]
         phase_ext = [i[1] for i in phase_flist]
-    except:
+    except Exception:
         phase_nlist = None
         phase_ext = None
 
@@ -213,7 +213,7 @@ def assert_inputs(dwi_metadata, args_pe_dir, args_pf):
             pe_dir.append(i["PhaseEncodingDirection"])
             try:
                 pf.append(i["PartialFourier"])
-            except:
+            except Exception:
                 pf.append(1)
 
         if not all(x == pf[0] for x in pf):
@@ -234,7 +234,7 @@ def assert_inputs(dwi_metadata, args_pe_dir, args_pf):
             TE_app = [float(i) for i in app.ARGS.echo_time.rsplit(",")]
         else:
             TE_app = [0] * len(bidslist)
-    except:
+    except Exception:
         print("no bids files identified")
         pe_dir_app = convert_pe_dir_to_ijk(args_pe_dir)
         pe_dir_bids = None
@@ -268,7 +268,7 @@ def assert_inputs(dwi_metadata, args_pe_dir, args_pf):
             raise MRtrixError(
                 "If data has variable echo time and no RPE TE is specified, please use the -rpe_te flag to specify the RPE TE"
             )
-    except:
+    except Exception:
         pass
 
     # if no partial fourier information is found, assume full sampling
@@ -483,13 +483,13 @@ def convert_input_data(dwi_metadata):
                             Fore.RED
                             + "[WARNING] User defined partial fourier factor does not match that found in bids json. Using user defined value"
                         )
-                except:
+                except Exception:
                     pass
                 pf_per_series.append(pf_per_series_app)
             else:
                 try:
                     pf_per_series.append(dwi_header.keyval()["PartialFourier"])
-                except:
+                except Exception:
                     raise MRtrixError(
                         "No partial fourier factor found in header, please specify manually"
                     )
@@ -507,13 +507,13 @@ def convert_input_data(dwi_metadata):
                             Fore.RED
                             + "[WARNING] User defined phase encoding direction does not match that found in bids json. Using user defined value"
                         )
-                except:
+                except Exception:
                     pass
                 ped_per_series.append(pe_dir)
             else:
                 try:
                     ped_per_series.append(dwi_header.keyval()["PhaseEncodingDirection"])
-                except:
+                except Exception:
                     raise MRtrixError(
                         "No phase encoding direction found in header, please specify manually"
                     )
@@ -531,12 +531,12 @@ def convert_input_data(dwi_metadata):
                         Fore.RED
                         + "[WARNING] User defined echo time does not match that found in bids json. Using user defined value"
                     )
-            except:
+            except Exception:
                 pass
         else:
             try:
                 te_per_series.append(np.round(float(dwi_header.keyval()["EchoTime"]), 3))
-            except:
+            except Exception:
                 warnings.warn(
                     Fore.RED
                     + "[WARNING]... No echo time found in header, assuming 0 unless specifified by a .echotime file"
@@ -622,13 +622,13 @@ def convert_input_data(dwi_metadata):
                                 Fore.RED
                                 + "[WARNING] User defined partial fourier factor does not match that found in bids json. Using user defined value"
                             )
-                    except:
+                    except Exception:
                         pass
                     pf_per_series.append(pf_per_series_app)
                 else:
                     try:
                         pf_per_series.append(dwi_header.keyval()["PartialFourier"])
-                    except:
+                    except Exception:
                         raise MRtrixError(
                             "No partial fourier factor found in header, please specify manually"
                         )
@@ -646,13 +646,13 @@ def convert_input_data(dwi_metadata):
                                 Fore.RED
                                 + "[WARNING] User defined phase encoding direction does not match that found in bids json. Using user defined value"
                             )
-                    except:
+                    except Exception:
                         pass
                     ped_per_series.append(pe_dir)
                 else:
                     try:
                         ped_per_series.append(dwi_header.keyval()["PhaseEncodingDirection"])
-                    except:
+                    except Exception:
                         raise MRtrixError(
                             "No phase encoding direction found in header, please specify manually"
                         )
@@ -670,12 +670,12 @@ def convert_input_data(dwi_metadata):
                             Fore.RED
                             + "[WARNING] User defined echo time does not match that found in bids json. Using user defined value"
                         )
-                except:
+                except Exception:
                     pass
             else:
                 try:
                     te_per_series.append(np.round(float(dwi_header.keyval()["EchoTime"]), 3))
-                except:
+                except Exception:
                     warnings.warn(
                         Fore.RED
                         + "[WARNING]... No echo time found in header, assuming 0 unless specified by a .echotime file"
@@ -708,7 +708,7 @@ def convert_input_data(dwi_metadata):
                     'mrcat -axis 3 %s - | mrconvert -strides "%s" - "%s/phase.nii"'
                     % (" ".join(phaselist), stride, app.SCRATCH_DIR)
                 )
-    except:
+    except Exception:
         raise MRtrixError("No phase files found or phases are in an incompatible format")
 
     if app.ARGS.bshape:
