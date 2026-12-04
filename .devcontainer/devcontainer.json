@@ -37,7 +37,8 @@
 				"ms-toolsai.jupyter",
 				"CircleCI.circleci",
 				"GitHub.copilot",
-				"ms-azuretools.vscode-docker"
+				"ms-azuretools.vscode-docker",
+				"charliermarsh.ruff"
 			],
 			"settings": {
 				"terminal.integrated.defaultProfile.linux": "bash",
@@ -53,5 +54,6 @@
 	// Creates .venv from uv.lock and installs designer2 (editable) plus the dev group.
 	// Worktrees don't run this: run `uv sync` once in each new worktree.
 	// Use `uv run designer` (or activate .venv) so FSL's "designer" command doesn't shadow ours.
-	"postCreateCommand": "uv sync --locked"
+	// Also installs the git pre-commit hook (ruff); worktrees share it via the main repo's .git.
+	"postCreateCommand": "uv sync --locked && uv run pre-commit install"
 }

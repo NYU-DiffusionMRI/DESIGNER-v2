@@ -95,6 +95,7 @@ dev = [
     "nipype==1.10.0",
     "pyyaml",
     "ruff==0.17.6",
+    "pre-commit>=4.6.2",
 ]
 
 [tool.uv.sources]
