@@ -20,3 +20,12 @@ dist/
 # Virtual environments
 .env
 venv/
+
+# uv virtual environment (built inside the image instead)
+.venv/
+
+# Nested git worktrees (full checkouts, each with its own .venv)
+.worktrees/
+
+# Local data (symlink or directory to lab datasets; not part of the image)
+data

@@ -15,7 +15,7 @@ For complete documentation on designer & tmi installation and usage please visit
 
 ## Installation
 
-designer-v2 is made available as a [python package](https://pypi.org/project/designer2/), and a [docker image](https://hub.docker.com/r/nyudiffusionmri/designer2/) bundling all dependencies. See the [Installation](https://nyu-diffusionmri.github.io/DESIGNER-v2/docs/designer/installation/) documentation for detailed steps
+designer-v2 is made available as a [docker image](https://hub.docker.com/r/nyudiffusionmri/designer2/) bundling all dependencies (recommended), and can also be installed from source with [uv](https://docs.astral.sh/uv/). It is no longer distributed on PyPI. See the [Installation](https://nyu-diffusionmri.github.io/DESIGNER-v2/docs/designer/installation/) documentation for detailed steps
 
 
 ## Example usage for "meso" data
@@ -111,17 +111,51 @@ This setup is ideal for contributors who want a reliable and reproducible develo
    - Type "Dev Containers: Reopen in Container" and select it
 
 2. Wait for the container to build (this may take 10-15 minutes only for the first time). The container includes:
-   - Python 3.12 environment
+   - Python 3.12 and [uv](https://docs.astral.sh/uv/)
    - FSL, MRtrix3, and ANTs pre-installed
    - All necessary DESIGNER dependencies
 
-3. Once inside the container, DESIGNER will be automatically installed in editable mode (`pip install -e .` defined in devcontainer.json). You can:
+3. Once inside the container, `uv sync --locked` (the `postCreateCommand` in devcontainer.json) creates a project-local virtual environment in `.venv` with all dependencies pinned in `uv.lock`, including the test dependencies, and installs DESIGNER in editable mode. You can:
    - Make code changes and test them immediately
    - Use all DESIGNER commands from the VS Code integrated terminal (Press ``Ctrl + ` `` or click "View" -> "Terminal"). All changes will be reflected immediately.
      ```bash
      # Try DESIGNER commands
+     uv run designer -help
+
+     # or activate the environment once per terminal
+     source .venv/bin/activate
      designer -help
      ```
+   - Run `designer`/`tmi` through `uv run` or an activated `.venv`. Otherwise `designer` resolves to FSL's command of the same name.
+
+#### Managing Dependencies
+
+Python dependencies are declared in `pyproject.toml` (test dependencies in the `dev` dependency group) and pinned in `uv.lock`. Commit both files together.
+- Add or change a dependency: `uv add <package>==<version>` (or `uv add --dev ...` for development-only and test dependencies). This updates `pyproject.toml` and `uv.lock` and syncs `.venv`.
+- After pulling changes that touch `pyproject.toml` or `uv.lock`, run `uv sync` to update `.venv`.
+- After editing the C++ extension (`rpg_cpp/`), rebuild it with `uv sync --reinstall-package designer2`. Editable mode only picks up Python changes automatically.
+
+#### Git Worktrees
+
+All worktrees share the one dev container started from the main project folder. Because the container only mounts the project folder, a worktree next to the repo (e.g. `../my-feature`) is not visible inside it, so keep worktrees under the project's `.worktrees/` directory (ignored by git and Docker builds).
+
+1. **Open a shell in the running container.** Use the VS Code integrated terminal, or from a host terminal (find the container name with `docker ps`):
+   ```bash
+   docker exec -it -u vscode <CONTAINER_NAME> /bin/bash
+   cd /workspaces/DESIGNER-v2
+   ```
+
+2. **Create the worktree and its environment.** Create worktrees inside the container: worktree links store absolute paths, so ones created on the host may not resolve there. Each worktree has its own `.venv`, and `postCreateCommand` only runs when the container is created, so run `uv sync` once in every new worktree:
+   ```bash
+   # cwd: PROJECT ROOT, inside the dev container
+   git worktree add .worktrees/my-feature -b my-feature
+   cd .worktrees/my-feature
+   uv sync
+   ```
+
+3. **Open the worktree in VS Code.** Command Palette → "Dev Containers: Attach to Running Container..." → select the container, then "File" → "Open Folder..." → `/workspaces/DESIGNER-v2/.worktrees/my-feature`. Don't use "Reopen in Container" from the worktree folder: it builds a separate container that mounts only the worktree, where git and the shared setup don't resolve. If VS Code doesn't pick the worktree's `.venv` automatically, select `.worktrees/my-feature/.venv/bin/python` via "Python: Select Interpreter".
+
+4. **Remove the worktree** when done: `git worktree remove .worktrees/my-feature` (from the project root).
 
 #### Troubleshooting
 
@@ -131,7 +165,7 @@ This setup is ideal for contributors who want a reliable and reproducible develo
   ```
   Then rebuild the container using VS Code.
 
-- If you need to rebuild the container (e.g., when dependencies are updated or devcontainer.json is modified):
+- If you need to rebuild the container (e.g., when the dev container Dockerfile, devcontainer.json or external system dependencies, including FSL or MRtrix3, are modified; for Python dependency changes, `uv sync` is enough):
   - Press `Cmd/Ctrl + Shift + P` (or click "View" -> "Command Palette")
   - Type "Dev Containers: Rebuild Container" and select it
 
@@ -158,12 +192,12 @@ For more details about the development environment:
 
 Run below command in the project root. It automatically finds all test files (prefixed with `test_`) in the `tests/` directory and runs them in parallel. `--no-cleanup` option skips the cleanup of the scratch directories, which is useful for debugging. Note that **some e2e tests may fail** if running on platform other than Linux since the ground truth benchmarks are generated on Linux x86_64. 
 ```bash
-pytest -s -v --dist loadscope -n auto [--no-cleanup] tests/
+uv run pytest -s -v --dist loadscope -n auto [--no-cleanup] tests/
 ```
 
 To run a specific test module (e.g., D1: MESO non-square), run the following command:
 ```bash
-pytest -s -v [--no-cleanup] tests/test_e2e_D1_meso_nonsquare.py
+uv run pytest -s -v [--no-cleanup] tests/test_e2e_D1_meso_nonsquare.py
 ```
 
 

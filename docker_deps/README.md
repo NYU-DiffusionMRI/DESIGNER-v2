@@ -86,7 +86,7 @@ Notes:
 | 2026-11-17 |             fa75802         |       1.8          |
 
 Notes:
-- `Dockerfile_synthstrip` re-tags the upstream [`freesurfer/synthstrip:1.8`](https://hub.docker.com/r/freesurfer/synthstrip) image as-is. Consuming Dockerfiles only copy its `mri_synthstrip` script and model weights, relying on DESIGNER's own `torch`/`surfa` (`requirements.txt`) instead of the upstream `/freesurfer/env` — so only `FREESURFER_HOME=/freesurfer` and `/freesurfer` on `PATH` are needed, no `PYTHONUSERBASE`.
+- `Dockerfile_synthstrip` re-tags the upstream [`freesurfer/synthstrip:1.8`](https://hub.docker.com/r/freesurfer/synthstrip) image as-is. Consuming Dockerfiles only copy its `mri_synthstrip` script and model weights, relying on DESIGNER's own `torch`/`surfa` (declared in `pyproject.toml`, installed into the image's uv environment) instead of the upstream `/freesurfer/env` — so only `FREESURFER_HOME=/freesurfer` and `/freesurfer` on `PATH` are needed, no `PYTHONUSERBASE`.
 
 
 ## Updating Dependencies
@@ -159,11 +159,13 @@ docker build --platform=linux/amd64 --target production -t designer2:local .
 docker run --rm -it --platform=linux/amd64 designer2:local /bin/bash
 
 # Inside the container, run these commands to verify the installation:
+which designer  # Should be /app/.venv/bin/designer, not FSL's designer
 designer -version
 flirt -version  # Verify FSL installation
 mrinfo -version
 N4BiasFieldCorrection --help  # Verify ANTs command
-python -c "from lib import rpg; rpg.unring()"  # Verify function availability
+# Verify the C++ extension is installed (run outside /app so the source tree doesn't shadow the installed package)
+(cd /tmp && python -c "import lib.rpg; print(lib.rpg.__file__)")
 CreateNonlinearityDisplacementMap   # Verify TORTOISE GNC executables installation
 CreateGradientNonlinearityBMatrix
 ```

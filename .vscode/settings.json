@@ -58,7 +58,7 @@
         "vector": "cpp",
         "algorithm": "cpp"
     },
-    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
     "files.watcherExclude": {
         "**/data/novikd01lab/**": true,
         "**/data/fieree01lab/**": true
