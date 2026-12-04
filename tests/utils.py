@@ -5,7 +5,14 @@ import numpy as np
 import nibabel as nib
 from nibabel.nifti1 import Nifti1Image
 
-from tests.types import StatsDict, DWIStage, DiffusionModelType, is_valid_dwi_stage, is_valid_diffusion_model_type, ToleranceProfile
+from tests.types import (
+    StatsDict,
+    DWIStage,
+    DiffusionModelType,
+    is_valid_dwi_stage,
+    is_valid_diffusion_model_type,
+    ToleranceProfile,
+)
 
 
 def assert_stats(
@@ -13,7 +20,7 @@ def assert_stats(
     expected_stats: StatsDict,
     *,
     tol_profile: ToleranceProfile,
-    context: Union[DWIStage, DiffusionModelType]
+    context: Union[DWIStage, DiffusionModelType],
 ):
     """
     Assert that two StatsDicts are approximately equal for each ROI using tolerances.
@@ -28,22 +35,26 @@ def assert_stats(
 
     # Determine context type and set up mean/std comparison functions
     if is_valid_dwi_stage(context):
+
         def _assert_mean(roi, actual, expected):
             default_key = f"b0_mean_rtol"
             key = f"b0_{roi}_mean_rtol"
             rtol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, rtol=rtol)
+
         def _assert_std(roi, actual, expected):
             default_key = f"b0_std_rtol"
             key = f"b0_{roi}_std_rtol"
             rtol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, rtol=rtol)
     elif is_valid_diffusion_model_type(context):
+
         def _assert_mean(roi, actual, expected):
             default_key = f"fa_mean_atol"
             key = f"fa_{roi}_mean_atol"
             atol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, atol=atol)
+
         def _assert_std(roi, actual, expected):
             default_key = f"fa_std_atol"
             key = f"fa_{roi}_std_atol"
@@ -57,16 +68,15 @@ def assert_stats(
         print(f"actual mean: {stats_values[0]}, expected mean: {expected_stats[roi][0]}")
         _assert_mean(roi, stats_values[0], expected_stats[roi][0])
 
-        if len(stats_values) > 1 and len(expected_stats[roi]) > 1:   # standard deviation exists
+        if len(stats_values) > 1 and len(expected_stats[roi]) > 1:  # standard deviation exists
             print(f"actual std: {stats_values[1]}, expected std: {expected_stats[roi][1]}")
             _assert_std(roi, stats_values[1], expected_stats[roi][1])
-
 
 
 def create_binary_mask_from_fa(
     fa: Union[Path, Nifti1Image],
     brain_mask: Optional[Union[Path, Nifti1Image]] = None,
-    threshold: float = 0.3
+    threshold: float = 0.3,
 ) -> Nifti1Image:
     """
     Generate a binary mask from a fractional anisotropy (FA) image, optionally restricted by a brain mask.
@@ -85,7 +95,9 @@ def create_binary_mask_from_fa(
 
     # optionally load & apply skull-strip mask
     if brain_mask is not None:
-        mask_img = Nifti1Image.from_filename(brain_mask) if isinstance(brain_mask, Path) else brain_mask
+        mask_img = (
+            Nifti1Image.from_filename(brain_mask) if isinstance(brain_mask, Path) else brain_mask
+        )
         mask_can = nib.as_closest_canonical(mask_img)
         data *= mask_can.get_fdata()
 
@@ -97,28 +109,30 @@ def create_binary_mask_from_fa(
 
 def extract_mean_b0(img_path: Path, bval_path: Path) -> Nifti1Image:
     """Extract mean b0 volumes ensuring correct diffusion axis handling.
-    
+
     Args:
         img_path: Path to the 4D diffusion image
         bval_path: Path to the corresponding bvals file
-        
+
     Returns:
         Nifti1Image containing the mean b0 image with preserved header and affine
-        
+
     Raises:
         ValueError: If no b=0 volumes found or if image dimensions don't match bvals
     """
     img = Nifti1Image.from_filename(img_path)
     data = img.get_fdata()
-    
+
     img_shape = data.shape
     if len(img_shape) != 4:
         raise ValueError(f"Expected 4D image with diffusion volumes, but got shape {img_shape}")
-        
+
     bvals = np.loadtxt(bval_path)
     n_volumes = img_shape[-1]  # Last dimension should be diffusion
     if len(bvals) != n_volumes:
-        raise ValueError(f"Number of bvals ({len(bvals)}) doesn't match number of volumes ({n_volumes})")
+        raise ValueError(
+            f"Number of bvals ({len(bvals)}) doesn't match number of volumes ({n_volumes})"
+        )
 
     b0_indices = np.where(bvals == 0)[0]
     if b0_indices.size == 0:
@@ -126,12 +140,12 @@ def extract_mean_b0(img_path: Path, bval_path: Path) -> Nifti1Image:
 
     b0_data = data[..., b0_indices]
     b0_data_no_nan = np.nan_to_num(b0_data, nan=0.0, posinf=0.0, neginf=0.0)
-    
+
     mean_b0 = np.mean(b0_data_no_nan, axis=-1)
 
     mean_b0_img = Nifti1Image(mean_b0, img.affine, header=img.header)
     mean_b0_img.header.set_data_shape(mean_b0.shape)
-    
+
     return mean_b0_img
 
 

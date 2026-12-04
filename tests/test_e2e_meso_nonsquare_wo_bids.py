@@ -20,7 +20,9 @@ scratch_dir = test_dir / "tmp_D1_wo_bids/"
 
 @pytest.fixture(scope="module", autouse=True)
 def runner(request: pytest.FixtureRequest):
-    test_runner: E2ERunner = prepare_meso_nonsquare_e2e_runner(scratch_dir, data_dir, without_bids=True)
+    test_runner: E2ERunner = prepare_meso_nonsquare_e2e_runner(
+        scratch_dir, data_dir, without_bids=True
+    )
 
     try:
         test_runner.run()
@@ -54,7 +56,12 @@ def test_wm_ratio(stats_computer: StatsComputer, tol_profile: ToleranceProfile):
 
 
 @pytest.mark.parametrize("preproc_stage, expected_stats", ground_truth["b0_stats"].items())
-def test_b0_stats(stats_computer: StatsComputer, preproc_stage: DWIStage, expected_stats: StatsDict, tol_profile: ToleranceProfile):
+def test_b0_stats(
+    stats_computer: StatsComputer,
+    preproc_stage: DWIStage,
+    expected_stats: StatsDict,
+    tol_profile: ToleranceProfile,
+):
     print("E2E TEST: D1 MESO NON-SQUARE WO BIDS")
     b0_stats = stats_computer.compute_b0_roi_stats(preproc_stage)
     assert_stats(b0_stats, expected_stats, tol_profile=tol_profile, context=preproc_stage)
@@ -62,7 +69,12 @@ def test_b0_stats(stats_computer: StatsComputer, preproc_stage: DWIStage, expect
 
 
 @pytest.mark.parametrize("fa_model, expected_stats", ground_truth["fa_stats"].items())
-def test_fa_stats(stats_computer: StatsComputer, fa_model: DiffusionModelType, expected_stats: StatsDict, tol_profile: ToleranceProfile):
+def test_fa_stats(
+    stats_computer: StatsComputer,
+    fa_model: DiffusionModelType,
+    expected_stats: StatsDict,
+    tol_profile: ToleranceProfile,
+):
     print("E2E TEST: D1 MESO NON-SQUARE WO BIDS")
     fa_stats = stats_computer.compute_fa_roi_stats(fa_model)
     assert_stats(fa_stats, expected_stats, tol_profile=tol_profile, context=fa_model)

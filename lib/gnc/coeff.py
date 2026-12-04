@@ -19,13 +19,13 @@ def strip_coeff_header(coeff_file: str | Path, scratch_dir: str | Path) -> str:
     """
     # newline='' disables universal-newline translation so CRLF line endings
     # (as in real scanner exports) round-trip unchanged.
-    with open(coeff_file, newline='') as f:
+    with open(coeff_file, newline="") as f:
         lines = f.readlines()
-    stripped = [line for line in lines if not line.lstrip().startswith('#')]
+    stripped = [line for line in lines if not line.lstrip().startswith("#")]
     if len(stripped) == len(lines):
         return str(coeff_file)
 
-    out_path = Path(scratch_dir) / f'{Path(coeff_file).stem}_stripped.grad'
-    with open(out_path, 'w', newline='') as f:
+    out_path = Path(scratch_dir) / f"{Path(coeff_file).stem}_stripped.grad"
+    with open(out_path, "w", newline="") as f:
         f.writelines(stripped)
     return str(out_path)

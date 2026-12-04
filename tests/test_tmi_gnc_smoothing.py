@@ -1,4 +1,5 @@
 """Regression for voxelwise b-matrices in AKC replacement and smoothing refits."""
+
 import subprocess
 from pathlib import Path
 
@@ -39,9 +40,22 @@ def test_gnc_survives_tensor_refits(tmp_path, echo_times, monkeypatch):
     field = scale[..., None] * np.eye(3).ravel()
     nib.save(nib.Nifti1Image(field, np.eye(4)), tmp_path / "L.nii")
 
-    command = ["tmi", "-DTI", "-DKI", "-akc_outliers", "-fit_smoothing", "10",
-               "-fit_constraints", "0,0,0", "-n_cores", "1"]
-    for output, options in [("nominal", []), ("corrected", ["-gnc", "L.nii", "-gnc_format", "scanner"])]:
+    command = [
+        "tmi",
+        "-DTI",
+        "-DKI",
+        "-akc_outliers",
+        "-fit_smoothing",
+        "10",
+        "-fit_constraints",
+        "0,0,0",
+        "-n_cores",
+        "1",
+    ]
+    for output, options in [
+        ("nominal", []),
+        ("corrected", ["-gnc", "L.nii", "-gnc_format", "scanner"]),
+    ]:
         subprocess.run(command + options + ["dwi.nii", output], cwd=tmp_path, check=True)
 
     suffixes = [""] if len(echo_times) == 1 else [f"_te{te:.1f}" for te in echo_times]
@@ -57,4 +71,4 @@ def test_gnc_survives_tensor_refits(tmp_path, echo_times, monkeypatch):
         # The AKC intermediate contains the six diffusion tensor elements first.
         nominal = nib.load(tmp_path / "nominal/dt_dki_akc.nii").get_fdata()[..., :6]
         corrected = nib.load(tmp_path / "corrected/dt_dki_akc.nii").get_fdata()[..., :6]
-        np.testing.assert_allclose(corrected, nominal / scale[..., None]**2, atol=1e-7)
+        np.testing.assert_allclose(corrected, nominal / scale[..., None] ** 2, atol=1e-7)

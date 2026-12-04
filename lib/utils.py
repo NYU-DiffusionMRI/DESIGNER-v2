@@ -37,13 +37,13 @@ def get_bids_total_readout_time(bids_json: str | Path | dict, default: float = 0
     else:
         keyval = bids_json
 
-    if 'TotalReadoutTime' in keyval:
-        return float(keyval['TotalReadoutTime'])
+    if "TotalReadoutTime" in keyval:
+        return float(keyval["TotalReadoutTime"])
 
-    if 'EffectiveEchoSpacing' in keyval:
-        matrix_pe = keyval.get('ReconMatrixPE', keyval.get('AcquisitionMatrixPE'))
+    if "EffectiveEchoSpacing" in keyval:
+        matrix_pe = keyval.get("ReconMatrixPE", keyval.get("AcquisitionMatrixPE"))
         if matrix_pe is not None:
-            return float(keyval['EffectiveEchoSpacing']) * (int(matrix_pe) - 1)
+            return float(keyval["EffectiveEchoSpacing"]) * (int(matrix_pe) - 1)
 
     return default
 
@@ -75,8 +75,8 @@ def _expand_readout_times(
         return [float(value) for value in values]
 
     raise ValueError(
-        'readout_time must be a scalar, a single value, a two-value forward/reverse pair, '
-        'or a per-volume sequence matching the input volume count'
+        "readout_time must be a scalar, a single value, a two-value forward/reverse pair, "
+        "or a per-volume sequence matching the input volume count"
     )
 
 
@@ -88,7 +88,7 @@ def write_manual_pe_scheme(
 ):
     """
     Write PE scheme for single-direction acquisition.
-    
+
     Args:
         outfile: Output file path
         pe_dir: Phase encoding direction (e.g., 'AP', 'PA', 'LR')
@@ -97,7 +97,7 @@ def write_manual_pe_scheme(
     """
     from mrtrix3 import phaseencoding
 
-    pe_vec = list(phaseencoding.direction(pe_dir))    # [dx, dy, dz]
+    pe_vec = list(phaseencoding.direction(pe_dir))  # [dx, dy, dz]
     readout_times = _expand_readout_times(readout_time, n_volumes)
 
     with open(outfile, "w") as f:
@@ -114,7 +114,7 @@ def write_rpe_all_pe_scheme(
 ):
     """
     Write PE scheme for -rpe_all acquisition (forward + reverse PE).
-    
+
     Args:
         outfile: Output file path
         pe_dir: Phase encoding direction for forward acquisition (e.g., 'AP')
@@ -146,15 +146,15 @@ def compute_jacobian_weight_for_rpe_all(
     field_map_path: str | Path,
     pe_config_row: np.ndarray,
     output_suffix: str,
-    scratch_dir: str | Path = '.',
+    scratch_dir: str | Path = ".",
 ):
     """
     Compute Jacobian-based weight for -rpe_all volume recombination.
-    
+
     Creates weight image based on distortion field Jacobian.
     Weight = J² where J = 1 + ∂(field)/∂(PE_direction)
     Higher weight indicates less distortion → higher contribution in recombination.
-    
+
     Args:
         field_map_path: Path to topup field map image
         pe_config_row: Single row from eddy_config.txt [pe_x, pe_y, pe_z, readout_time]
@@ -162,9 +162,9 @@ def compute_jacobian_weight_for_rpe_all(
         scratch_dir: Directory for output file (default: current directory)
     """
     from mrtrix3 import run, app
-    
-    pe_axis = int(np.where(pe_config_row[:3] != 0)[0][0])   # 0=x,1=y,2=z
-    pe_sign = float(pe_config_row[pe_axis])                 # +1 or -1
+
+    pe_axis = int(np.where(pe_config_row[:3] != 0)[0][0])  # 0=x,1=y,2=z
+    pe_sign = float(pe_config_row[pe_axis])  # +1 or -1
     readout = float(pe_config_row[3])
 
     scratch_dir = Path(scratch_dir)
@@ -172,7 +172,7 @@ def compute_jacobian_weight_for_rpe_all(
     wgt = scratch_dir / f"weight_{output_suffix}.mif"
 
     sign_mult = " -1.0 -mult" if pe_sign < 0 else ""
-    
+
     app.console(f"Computing Jacobian-based weight for {output_suffix} PE direction")
 
     # J = max(0, 1 + d( field*readout*sign ) / dPE)
@@ -191,14 +191,14 @@ def compute_jacobian_weight_for_rpe_all(
 def _query_cuda_version() -> Optional[float]:
     """Return the CUDA version reported by nvidia-smi, or None if no GPU is usable."""
     try:
-        output = subprocess.run(['nvidia-smi'], check=True, text=True, capture_output=True).stdout
+        output = subprocess.run(["nvidia-smi"], check=True, text=True, capture_output=True).stdout
     except Exception:
         return None
-    match = re.search(r'CUDA Version: (\S+)', output)
+    match = re.search(r"CUDA Version: (\S+)", output)
     return float(match.group(1)) if match else None
 
 
-def resolve_eddy_executable(device: str = 'auto') -> str:
+def resolve_eddy_executable(device: str = "auto") -> str:
     """Map an -eddy_device choice ('auto', 'cpu', 'cuda') to an eddy executable.
 
     'auto' defers to FSL's own ``eddy`` wrapper (FSL >= 6.0.6), which picks
@@ -206,35 +206,39 @@ def resolve_eddy_executable(device: str = 'auto') -> str:
     """
     from mrtrix3 import MRtrixError
 
-    if device == 'auto':
-        return 'eddy'
+    if device == "auto":
+        return "eddy"
 
-    if device == 'cpu':
+    if device == "cpu":
         # eddy_openmp is the pre-6.0.6 name of the CPU build
-        for exe in ('eddy_cpu', 'eddy_openmp'):
+        for exe in ("eddy_cpu", "eddy_openmp"):
             if shutil.which(exe):
                 return exe
-        raise MRtrixError('-eddy_device cpu: neither eddy_cpu nor eddy_openmp was found in PATH')
+        raise MRtrixError("-eddy_device cpu: neither eddy_cpu nor eddy_openmp was found in PATH")
 
-    if device == 'cuda':
+    if device == "cuda":
         cuda_ver = _query_cuda_version()
         if cuda_ver is None:
-            raise MRtrixError('-eddy_device cuda: no CUDA-capable GPU detected (nvidia-smi failed). '
-                              'If running in a container, pass the GPU through (e.g. --gpus all / --nv).')
+            raise MRtrixError(
+                "-eddy_device cuda: no CUDA-capable GPU detected (nvidia-smi failed). "
+                "If running in a container, pass the GPU through (e.g. --gpus all / --nv)."
+            )
         # A user-provided soft-link takes precedence (matches dwifslpreproc behaviour)
-        if shutil.which('eddy_cuda'):
-            return 'eddy_cuda'
-        fsl_bin = os.path.join(os.environ.get('FSLDIR', ''), 'bin')
+        if shutil.which("eddy_cuda"):
+            return "eddy_cuda"
+        fsl_bin = os.path.join(os.environ.get("FSLDIR", ""), "bin")
         candidates = {}
-        for exe in glob.glob(os.path.join(fsl_bin, 'eddy_cuda*')):
+        for exe in glob.glob(os.path.join(fsl_bin, "eddy_cuda*")):
             try:
-                candidates[float(os.path.basename(exe)[len('eddy_cuda'):])] = exe
+                candidates[float(os.path.basename(exe)[len("eddy_cuda") :])] = exe
             except ValueError:
                 continue
         compatible = [ver for ver in candidates if ver <= cuda_ver]
         if not compatible:
-            raise MRtrixError(f'-eddy_device cuda: no eddy_cuda build compatible with CUDA {cuda_ver} '
-                              f'found in {fsl_bin} (available: {sorted(candidates) or "none"})')
+            raise MRtrixError(
+                f"-eddy_device cuda: no eddy_cuda build compatible with CUDA {cuda_ver} "
+                f"found in {fsl_bin} (available: {sorted(candidates) or 'none'})"
+            )
         return candidates[max(compatible)]
 
     raise MRtrixError(f'Unknown -eddy_device "{device}" (expected auto, cpu or cuda)')
@@ -265,12 +269,14 @@ def run_skullstrip(
     from mrtrix3 import run, fsl
 
     nifti_ext = fsl.suffix()
-    mask_nii = f'{out_prefix}_mask{nifti_ext}'
+    mask_nii = f"{out_prefix}_mask{nifti_ext}"
 
-    if backend == 'bet':
+    if backend == "bet":
         run.command(f'bet "{input_nii}" "{out_prefix}" -f {frac} -m')
-    elif backend == 'synthstrip':
-        run.command(f'mri_synthstrip -i "{input_nii}" -o "{out_prefix}{nifti_ext}" -m "{mask_nii}" -b {border}')
+    elif backend == "synthstrip":
+        run.command(
+            f'mri_synthstrip -i "{input_nii}" -o "{out_prefix}{nifti_ext}" -m "{mask_nii}" -b {border}'
+        )
 
     return mask_nii
 
@@ -281,8 +287,8 @@ def run_fsl_eddy(
     brain_mask: str | Path,
     scratch_dir: Path,
     *,
-    eddy_exe: str = 'eddy',
-    eddy_opts: str = '',
+    eddy_exe: str = "eddy",
+    eddy_opts: str = "",
     topup_prefix: Optional[str] = None,
     pe_dir: Optional[str] = None,
     grad_file: Optional[str] = None,
@@ -292,30 +298,30 @@ def run_fsl_eddy(
     from mrtrix3 import run, image
 
     # 1. convert the nifti brainmask in a format and orientation that eddy can use
-    eddy_brain_mask = scratch_dir / 'eddy_mask.nii'
-    run.command(f'mrconvert {brain_mask} {eddy_brain_mask} -datatype float32 -stride -1,+2,+3')
+    eddy_brain_mask = scratch_dir / "eddy_mask.nii"
+    run.command(f"mrconvert {brain_mask} {eddy_brain_mask} -datatype float32 -stride -1,+2,+3")
 
     # 2. convert the mif input to a nifti input
-    nifti_input = scratch_dir / 'eddy_in.nii'
-    cmd = f'mrconvert {mif_input} {nifti_input} -strides -1,+2,+3,+4 -export_grad_fsl {scratch_dir}/bvecs {scratch_dir}/bvals -export_pe_eddy {scratch_dir}/eddy_config.txt {scratch_dir}/eddy_indices.txt'
+    nifti_input = scratch_dir / "eddy_in.nii"
+    cmd = f"mrconvert {mif_input} {nifti_input} -strides -1,+2,+3,+4 -export_grad_fsl {scratch_dir}/bvecs {scratch_dir}/bvals -export_pe_eddy {scratch_dir}/eddy_config.txt {scratch_dir}/eddy_indices.txt"
 
     if pe_dir is not None:
-        manual_pe_scheme_path = scratch_dir / 'dwi_manual_pe_scheme.txt'
+        manual_pe_scheme_path = scratch_dir / "dwi_manual_pe_scheme.txt"
         n_volumes = int(image.Header(mif_input).size()[3])
         write_manual_pe_scheme(manual_pe_scheme_path, pe_dir, n_volumes, readout_time=readout_time)
-        cmd += f' -import_pe_table {manual_pe_scheme_path}'
+        cmd += f" -import_pe_table {manual_pe_scheme_path}"
 
     if grad_file is not None:
-        cmd += f' -grad {grad_file}'
+        cmd += f" -grad {grad_file}"
 
     run.command(cmd)
 
     # 3. call FSL eddy
-    eddy_out_wo_ext = scratch_dir / 'dwi_post_eddy'
-    eddy_acqp_file = scratch_dir / 'eddy_config.txt'
-    eddy_indices_file = scratch_dir / 'eddy_indices.txt'
-    eddy_bvecs_file = scratch_dir / 'bvecs'
-    eddy_bvals_file = scratch_dir / 'bvals'
+    eddy_out_wo_ext = scratch_dir / "dwi_post_eddy"
+    eddy_acqp_file = scratch_dir / "eddy_config.txt"
+    eddy_indices_file = scratch_dir / "eddy_indices.txt"
+    eddy_bvecs_file = scratch_dir / "bvecs"
+    eddy_bvals_file = scratch_dir / "bvals"
 
     cmd = (
         f"{eddy_exe} --imain={nifti_input} --mask={eddy_brain_mask} --acqp={eddy_acqp_file} "
@@ -330,7 +336,9 @@ def run_fsl_eddy(
     run.command(cmd)
 
     # 4. convert the eddy output nifti to mif
-    run.command(f'mrconvert {eddy_out_wo_ext}.nii.gz {mif_output} -strides -1,2,3,4 -fslgrad {eddy_out_wo_ext}.eddy_rotated_bvecs {eddy_bvals_file}')
+    run.command(
+        f"mrconvert {eddy_out_wo_ext}.nii.gz {mif_output} -strides -1,2,3,4 -fslgrad {eddy_out_wo_ext}.eddy_rotated_bvecs {eddy_bvals_file}"
+    )
 
 
 def run_topup_and_prepare_for_eddy(
@@ -361,46 +369,48 @@ def run_topup_and_prepare_for_eddy(
         tuple of (brain_mask_path, topup_prefix) for use with run_fsl_eddy
     """
     from mrtrix3 import run, image
-    
+
     # Set up paths based on scratch directory
     scratch_dir = Path(scratch_dir)
     topup_prefix = scratch_dir / output_prefix
-    topup_acqp = scratch_dir / f'{output_prefix}_acqp.txt'
-    
+    topup_acqp = scratch_dir / f"{output_prefix}_acqp.txt"
+
     # 1. Create topup acquisition parameters if not provided
     if acqp_file is None:
         acqp_file = str(topup_acqp)
         acqp = np.zeros((2, 3))
-        if 'i' in pe_dir: acqp[:, 0] = 1
-        if 'j' in pe_dir: acqp[:, 1] = 1
-        if 'k' in pe_dir: acqp[:, 2] = 1
-        if '-' in pe_dir:
+        if "i" in pe_dir:
+            acqp[:, 0] = 1
+        if "j" in pe_dir:
+            acqp[:, 1] = 1
+        if "k" in pe_dir:
+            acqp[:, 2] = 1
+        if "-" in pe_dir:
             acqp[0, :] = -acqp[0, :]
         else:
             acqp[1, :] = -acqp[1, :]
-        
+
         acqp[acqp == -0] = 0
         acqp = np.hstack((acqp, np.array([0.1, 0.1])[..., None]))
         np.savetxt(acqp_file, acqp, fmt="%1.2f")
-    
+
     # 2. Check for odd dimensions (affects topup subsampling)
     odd_dims = [int(s) for s in image.Header(b0_pair_file).size()[:3] if s % 2]
-    subsamp_flag = '--subsamp=1' if np.any(np.array(odd_dims)) else ''
+    subsamp_flag = "--subsamp=1" if np.any(np.array(odd_dims)) else ""
 
-    
     # 3. Run topup
-    fout_flag = f'--fout={topup_prefix}_field_map.nii.gz' if include_field_map else ''
+    fout_flag = f"--fout={topup_prefix}_field_map.nii.gz" if include_field_map else ""
 
     run.command(
         f'topup --imain="{b0_pair_file}" --datain="{acqp_file}" '
-        f'--config=b02b0.cnf {subsamp_flag} --scale=1 '
+        f"--config=b02b0.cnf {subsamp_flag} --scale=1 "
         f'--out="{topup_prefix}" --iout="{topup_prefix}{fsl_suffix}" {fout_flag}'
     )
-    
+
     # 4. Create brain mask from topup corrected image
-    topup_mean = f'{topup_prefix}_mean.nii'
-    
+    topup_mean = f"{topup_prefix}_mean.nii"
+
     run.command(f'mrmath "{topup_prefix}{fsl_suffix}" mean "{topup_mean}" -axis 3')
-    topup_brain_mask = run_skullstrip(topup_mean, f'{topup_prefix}_brain', skullstrip_backend)
+    topup_brain_mask = run_skullstrip(topup_mean, f"{topup_prefix}_brain", skullstrip_backend)
 
     return topup_brain_mask, str(topup_prefix)

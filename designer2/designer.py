@@ -4,8 +4,9 @@ from lib.designer_input_utils import *
 from lib.designer_func_wrappers import *
 from lib.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 
-def usage(cmdline): #pylint: disable=unused-variable
-    from mrtrix3 import app #pylint: disable=no-name-in-module, import-outside-toplevel
+
+def usage(cmdline):  # pylint: disable=unused-variable
+    from mrtrix3 import app  # pylint: disable=no-name-in-module, import-outside-toplevel
 
     cmdline.set_copyright("""Copyright (c) 2016 New York University.\n\n
                     
@@ -26,8 +27,7 @@ def usage(cmdline): #pylint: disable=unused-variable
                                                                 
                     """)
 
-
-    cmdline.set_author('Benjamin Ades-Aron (benjamin.ades-aron@nyulangone.org)')
+    cmdline.set_author("Benjamin Ades-Aron (benjamin.ades-aron@nyulangone.org)")
     cmdline.set_synopsis("""Designer by default, with no optional arguments used:\n
                          
                         "designer <input> <output>" will not perform any preprocessing. Each preprocessing step must be chosen using the appropriate option. For example usage please see the Designer documentation at https://nyu-diffusionmri.github.io/docs/designer/examples/\n
@@ -44,99 +44,288 @@ def usage(cmdline): #pylint: disable=unused-variable
                          						 						
                         """)
 
-    cmdline.add_citation('Veraart, J.; Novikov, D.S.; Christiaens, D.; Ades-aron, B.; Sijbers, J. & Fieremans, E. Denoising of diffusion MRI using random matrix theory. NeuroImage, 2016, 142, 394-406, doi: 10.1016/j.neuroimage.2016.08.016',is_external=True)
-    cmdline.add_citation('Veraart, J.; Fieremans, E. & Novikov, D.S. Diffusion MRI noise mapping using random matrix theory. Magn. Res. Med., 2016, 76(5), 1582-1593, doi:10.1002/mrm.26059',is_external=True)
-    cmdline.add_citation('Kellner, E., et al., Gibbs-Ringing Artifact Removal Based on Local Subvoxel-Shifts. Magnetic Resonance in Medicine, 2016. 76(5): p. 1574-1581.',is_external=True)
-    cmdline.add_citation('Koay, C.G. and P.J. Basser, Analytically exact correction scheme for signal extraction from noisy magnitude MR signals. Journal of Magnetic Resonance, 2006. 179(2): p. 317-322.',is_external=True)
-    cmdline.add_citation('Andersson, J. L. & Sotiropoulos, S. N. An integrated approach to correction for off-resonance effects and subject movement in diffusion MR imaging. NeuroImage, 2015, 125, 1063-1078', is_external=True)
-    cmdline.add_citation('Smith, S. M.; Jenkinson, M.; Woolrich, M. W.; Beckmann, C. F.; Behrens, T. E.; Johansen-Berg, H.; Bannister, P. R.; De Luca, M.; Drobnjak, I.; Flitney, D. E.; Niazy, R. K.; Saunders, J.; Vickers, J.; Zhang, Y.; De Stefano, N.; Brady, J. M. & Matthews, P. M. Advances in functional and structural MR image analysis and implementation as FSL. NeuroImage, 2004, 23, S208-S219', is_external=True)
-    cmdline.add_citation('Skare, S. & Bammer, R. Jacobian weighting of distortion corrected EPI data. Proceedings of the International Society for Magnetic Resonance in Medicine, 2010, 5063', is_external=True)
-    cmdline.add_citation('Andersson, J. L.; Skare, S. & Ashburner, J. How to correct susceptibility distortions in spin-echo echo-planar images: application to diffusion tensor imaging. NeuroImage, 2003, 20, 870-888', is_external=True)
-    cmdline.add_citation('Zhang, Y.; Brady, M. & Smith, S. Segmentation of brain MR images through a hidden Markov random field model and the expectation-maximization algorithm. IEEE Transactions on Medical Imaging, 2001, 20, 45-57', is_external=True)
-    cmdline.add_citation('Smith, S. M.; Jenkinson, M.; Woolrich, M. W.; Beckmann, C. F.; Behrens, T. E.; Johansen-Berg, H.; Bannister P. R.; De Luca, M.; Drobnjak, I.; Flitney, D. E.; Niazy, R. K.; Saunders, J.; Vickers, J.; Zhang, Y.; DeStefano, N.; Brady, J. M. & Matthews, P. M. Advances in functional and structural MR image analysis and implementation as FSL. NeuroImage, 2004,23, S208-S219', is_external=True)
-    
-    cmdline.add_argument('input',  help='The input DWI series. For multiple input series, separate file names with commas (i.e. dwi1.nii,dwi2.nii,...)')
-    cmdline.add_argument('output', help='The output basename')
-    
-    options = cmdline.add_argument_group('Other options for the DESIGNER script')
-    options.add_argument('-degibbs', action='store_true', help='Perform (RPG) Gibbs artifact correction. Must include PF factor with -pf (e.g. 6/8, 7/8) and PF dimension -dim (1, 2 or 3 for i, j  or k respectively).')
+    cmdline.add_citation(
+        "Veraart, J.; Novikov, D.S.; Christiaens, D.; Ades-aron, B.; Sijbers, J. & Fieremans, E. Denoising of diffusion MRI using random matrix theory. NeuroImage, 2016, 142, 394-406, doi: 10.1016/j.neuroimage.2016.08.016",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Veraart, J.; Fieremans, E. & Novikov, D.S. Diffusion MRI noise mapping using random matrix theory. Magn. Res. Med., 2016, 76(5), 1582-1593, doi:10.1002/mrm.26059",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Kellner, E., et al., Gibbs-Ringing Artifact Removal Based on Local Subvoxel-Shifts. Magnetic Resonance in Medicine, 2016. 76(5): p. 1574-1581.",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Koay, C.G. and P.J. Basser, Analytically exact correction scheme for signal extraction from noisy magnitude MR signals. Journal of Magnetic Resonance, 2006. 179(2): p. 317-322.",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Andersson, J. L. & Sotiropoulos, S. N. An integrated approach to correction for off-resonance effects and subject movement in diffusion MR imaging. NeuroImage, 2015, 125, 1063-1078",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Smith, S. M.; Jenkinson, M.; Woolrich, M. W.; Beckmann, C. F.; Behrens, T. E.; Johansen-Berg, H.; Bannister, P. R.; De Luca, M.; Drobnjak, I.; Flitney, D. E.; Niazy, R. K.; Saunders, J.; Vickers, J.; Zhang, Y.; De Stefano, N.; Brady, J. M. & Matthews, P. M. Advances in functional and structural MR image analysis and implementation as FSL. NeuroImage, 2004, 23, S208-S219",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Skare, S. & Bammer, R. Jacobian weighting of distortion corrected EPI data. Proceedings of the International Society for Magnetic Resonance in Medicine, 2010, 5063",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Andersson, J. L.; Skare, S. & Ashburner, J. How to correct susceptibility distortions in spin-echo echo-planar images: application to diffusion tensor imaging. NeuroImage, 2003, 20, 870-888",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Zhang, Y.; Brady, M. & Smith, S. Segmentation of brain MR images through a hidden Markov random field model and the expectation-maximization algorithm. IEEE Transactions on Medical Imaging, 2001, 20, 45-57",
+        is_external=True,
+    )
+    cmdline.add_citation(
+        "Smith, S. M.; Jenkinson, M.; Woolrich, M. W.; Beckmann, C. F.; Behrens, T. E.; Johansen-Berg, H.; Bannister P. R.; De Luca, M.; Drobnjak, I.; Flitney, D. E.; Niazy, R. K.; Saunders, J.; Vickers, J.; Zhang, Y.; DeStefano, N.; Brady, J. M. & Matthews, P. M. Advances in functional and structural MR image analysis and implementation as FSL. NeuroImage, 2004,23, S208-S219",
+        is_external=True,
+    )
+
+    cmdline.add_argument(
+        "input",
+        help="The input DWI series. For multiple input series, separate file names with commas (i.e. dwi1.nii,dwi2.nii,...)",
+    )
+    cmdline.add_argument("output", help="The output basename")
+
+    options = cmdline.add_argument_group("Other options for the DESIGNER script")
+    options.add_argument(
+        "-degibbs",
+        action="store_true",
+        help="Perform (RPG) Gibbs artifact correction. Must include PF factor with -pf (e.g. 6/8, 7/8) and PF dimension -dim (1, 2 or 3 for i, j  or k respectively).",
+    )
     # options.add_argument('-rician', action='store_true', help='Perform Rician bias correction')
     # options.add_argument('-noisemap', metavar=('<noise map image>'), help='Used along with Rician correction if denoising was done outside of designer')
-    options.add_argument('-b1correct', action='store_true', help='Include a bias correction step in dwi preprocessing', default=False)
-    options.add_argument('-normalize', action='store_true', help='normalize the dwi volume to median b0 CSF intensity of 1000 (useful for multiple dwi acquisitions)', default=False)
-    options.add_argument('-mask', action='store_true',help='compute a brain mask prior to tensor fitting to strip skull and improve efficiency')
-    options.add_argument('-skullstrip_backend', choices=['bet', 'synthstrip'], default='bet',
-        help='Backend used for every brain extraction step in the pipeline (both internal '
-             'eddy/topup masks and, if -mask is set, the final output mask) - applies '
-             'regardless of whether -mask is passed. "bet" (default) uses FSL\'s bet; '
-             '"synthstrip" uses FreeSurfer\'s mri_synthstrip.')
-    options.add_argument('-echo_time',metavar=('<TE1,TE2,...>'),help='specify the echo time used in the acquisition (comma separated list the same length as number of inputs)')
-    options.add_argument('-bshape',metavar=('<beta1,beta2,...>'),help='specify the b-shape used in the acquisition (comma separated list the same length as number of inputs)')
-    options.add_argument('-pre_align',action='store_true',help='rigidly align each input series to correct for large motion between series')
-    options.add_argument('-ants_motion_correction',action='store_true',help='perform rigid motion correction using ANTs (useful for cases where eddy breaks down)')
-    options.add_argument('-pe_dir', metavar=('<phase encoding direction>'), help='Specify the phase encoding direction of the input series (required if using the eddy option). Can be a signed axis number (e.g. -0, 1, +2), an axis designator (e.g. RL, PA, IS), or NIfTI axis codes (e.g. i-, j, k)')
-    options.add_argument('-pf', metavar=('<PF factor>'), help='Specify the partial fourier factor (e.g. 7/8, 6/8)')
-    options.add_argument('-datatype', metavar=('<spec>'), help='If using the "-processing_only" option, you can specify the output datatype. Valid options are float32, float32le, float32be, float64, float64le, float64be, int64, uint64, int64le, uint64le, int64be, uint64be, int32, uint32, int32le, uint32le, int32be, uint32be, int16, uint16, int16le, uint16le, int16be, uint16be, cfloat32, cfloat32le, cfloat32be, cfloat64, cfloat64le, cfloat64be, int8, uint8, bit')
-    options.add_argument('-fslbvec',metavar=('<bvecs>'),help='specify bvec path if path is different from the path to the dwi or the file has an unusual extension')
-    options.add_argument('-fslbval',metavar=('<bvals>'),help='specify bval path if path is different from the path to the dwi or the file has an unusual extension')
-    options.add_argument('-bids',metavar=('<bids1,bids2,...>'),help='specify bids.json path if path is different from the path to the dwi or the file has an unusual extension')
-    options.add_argument('-n_cores',type=int,metavar=('<ncores>'),help='specify the number of cores to use in parallel tasks, by default designer will use available cores - 2', default=-3)
-    options.add_argument('-bzero_threshold',type=float,metavar=('<threshold>'),help='b-value (s/mm^2) at or below which a volume is treated as b=0 when extracting b=0 reference volumes for eddy/topup. Useful for scanners that use a small nonzero nominal "b=0" (e.g. 10 or 15) instead of exactly 0. Default matches MRtrix3\'s own default of 10.0.', default=10.0)
+    options.add_argument(
+        "-b1correct",
+        action="store_true",
+        help="Include a bias correction step in dwi preprocessing",
+        default=False,
+    )
+    options.add_argument(
+        "-normalize",
+        action="store_true",
+        help="normalize the dwi volume to median b0 CSF intensity of 1000 (useful for multiple dwi acquisitions)",
+        default=False,
+    )
+    options.add_argument(
+        "-mask",
+        action="store_true",
+        help="compute a brain mask prior to tensor fitting to strip skull and improve efficiency",
+    )
+    options.add_argument(
+        "-skullstrip_backend",
+        choices=["bet", "synthstrip"],
+        default="bet",
+        help="Backend used for every brain extraction step in the pipeline (both internal "
+        "eddy/topup masks and, if -mask is set, the final output mask) - applies "
+        'regardless of whether -mask is passed. "bet" (default) uses FSL\'s bet; '
+        '"synthstrip" uses FreeSurfer\'s mri_synthstrip.',
+    )
+    options.add_argument(
+        "-echo_time",
+        metavar=("<TE1,TE2,...>"),
+        help="specify the echo time used in the acquisition (comma separated list the same length as number of inputs)",
+    )
+    options.add_argument(
+        "-bshape",
+        metavar=("<beta1,beta2,...>"),
+        help="specify the b-shape used in the acquisition (comma separated list the same length as number of inputs)",
+    )
+    options.add_argument(
+        "-pre_align",
+        action="store_true",
+        help="rigidly align each input series to correct for large motion between series",
+    )
+    options.add_argument(
+        "-ants_motion_correction",
+        action="store_true",
+        help="perform rigid motion correction using ANTs (useful for cases where eddy breaks down)",
+    )
+    options.add_argument(
+        "-pe_dir",
+        metavar=("<phase encoding direction>"),
+        help="Specify the phase encoding direction of the input series (required if using the eddy option). Can be a signed axis number (e.g. -0, 1, +2), an axis designator (e.g. RL, PA, IS), or NIfTI axis codes (e.g. i-, j, k)",
+    )
+    options.add_argument(
+        "-pf", metavar=("<PF factor>"), help="Specify the partial fourier factor (e.g. 7/8, 6/8)"
+    )
+    options.add_argument(
+        "-datatype",
+        metavar=("<spec>"),
+        help='If using the "-processing_only" option, you can specify the output datatype. Valid options are float32, float32le, float32be, float64, float64le, float64be, int64, uint64, int64le, uint64le, int64be, uint64be, int32, uint32, int32le, uint32le, int32be, uint32be, int16, uint16, int16le, uint16le, int16be, uint16be, cfloat32, cfloat32le, cfloat32be, cfloat64, cfloat64le, cfloat64be, int8, uint8, bit',
+    )
+    options.add_argument(
+        "-fslbvec",
+        metavar=("<bvecs>"),
+        help="specify bvec path if path is different from the path to the dwi or the file has an unusual extension",
+    )
+    options.add_argument(
+        "-fslbval",
+        metavar=("<bvals>"),
+        help="specify bval path if path is different from the path to the dwi or the file has an unusual extension",
+    )
+    options.add_argument(
+        "-bids",
+        metavar=("<bids1,bids2,...>"),
+        help="specify bids.json path if path is different from the path to the dwi or the file has an unusual extension",
+    )
+    options.add_argument(
+        "-n_cores",
+        type=int,
+        metavar=("<ncores>"),
+        help="specify the number of cores to use in parallel tasks, by default designer will use available cores - 2",
+        default=-3,
+    )
+    options.add_argument(
+        "-bzero_threshold",
+        type=float,
+        metavar=("<threshold>"),
+        help='b-value (s/mm^2) at or below which a volume is treated as b=0 when extracting b=0 reference volumes for eddy/topup. Useful for scanners that use a small nonzero nominal "b=0" (e.g. 10 or 15) instead of exactly 0. Default matches MRtrix3\'s own default of 10.0.',
+        default=10.0,
+    )
 
-    mp_options = cmdline.add_argument_group('Options for specifying denoising parameters')
-    mp_options.add_argument('-patch2self', action='store_true', help='Perform patch2self')
-    mp_options.add_argument('-denoise', action='store_true', help='Perform MPPCA')
-    mp_options.add_argument('-shrinkage',metavar=('<shrink>'),help='specify shrinkage type for MPPCA. Options are "threshold" or "frob"', default='threshold')
-    mp_options.add_argument('-algorithm',metavar=('<alg>'),help='specify MP algorithm. Options are "veraart","(cordero-grande)","jespersen"',default='cordero-grande')
-    mp_options.add_argument('-extent', metavar=('<size>'), help='MPPCA Denoising extent. Default is 5,5,5')
-    mp_options.add_argument('-phase', metavar=('<image>'), help='Diffusion phases - for performing denoising on complex data. This option should not be used alongside rician bias correction since denoising complex data reduces the noise floor.', default=None)
-    mp_options.add_argument('-adaptive_patch', action='store_true', help='Run MPPCA with adaptive patching')
-    mp_options.add_argument('-adaptive_patch_length', metavar=('<len>'), help='Size of the adaptive patch for MPPCA denoising. Default is 80% of the kernel size')
+    mp_options = cmdline.add_argument_group("Options for specifying denoising parameters")
+    mp_options.add_argument("-patch2self", action="store_true", help="Perform patch2self")
+    mp_options.add_argument("-denoise", action="store_true", help="Perform MPPCA")
+    mp_options.add_argument(
+        "-shrinkage",
+        metavar=("<shrink>"),
+        help='specify shrinkage type for MPPCA. Options are "threshold" or "frob"',
+        default="threshold",
+    )
+    mp_options.add_argument(
+        "-algorithm",
+        metavar=("<alg>"),
+        help='specify MP algorithm. Options are "veraart","(cordero-grande)","jespersen"',
+        default="cordero-grande",
+    )
+    mp_options.add_argument(
+        "-extent", metavar=("<size>"), help="MPPCA Denoising extent. Default is 5,5,5"
+    )
+    mp_options.add_argument(
+        "-phase",
+        metavar=("<image>"),
+        help="Diffusion phases - for performing denoising on complex data. This option should not be used alongside rician bias correction since denoising complex data reduces the noise floor.",
+        default=None,
+    )
+    mp_options.add_argument(
+        "-adaptive_patch", action="store_true", help="Run MPPCA with adaptive patching"
+    )
+    mp_options.add_argument(
+        "-adaptive_patch_length",
+        metavar=("<len>"),
+        help="Size of the adaptive patch for MPPCA denoising. Default is 80% of the kernel size",
+    )
 
-    rpe_options = cmdline.add_argument_group('Options for eddy and to specify the acquisition phase-encoding design')
-    rpe_options.add_argument('-eddy', action='store_true', help='run fsl eddy (note that if you choose this command you must also choose a phase encoding option')
-    rpe_options.add_argument('-eddy_device', choices=['auto', 'cpu', 'cuda'], default='auto',
+    rpe_options = cmdline.add_argument_group(
+        "Options for eddy and to specify the acquisition phase-encoding design"
+    )
+    rpe_options.add_argument(
+        "-eddy",
+        action="store_true",
+        help="run fsl eddy (note that if you choose this command you must also choose a phase encoding option",
+    )
+    rpe_options.add_argument(
+        "-eddy_device",
+        choices=["auto", "cpu", "cuda"],
+        default="auto",
         help='device used to run fsl eddy. "auto" (default) calls FSL\'s eddy wrapper, which uses '
-             'eddy_cuda when a compatible GPU is detected and falls back to eddy_cpu otherwise. '
-             '"cpu" forces eddy_cpu. "cuda" forces eddy_cuda and fails if no usable CUDA build/GPU is found '
-             '(an "eddy_cuda" soft-link in PATH takes precedence over the binaries in $FSLDIR/bin).')
-    rpe_options.add_argument('-eddy_groups',metavar=('<index1,index2,...'),help='specify how input series should be grouped when running eddy, for use with variable TE or b-shape data. (Comma separated list of integers beginning with 1, i.e. 1,1,1,2,2,2 for 6 series where the first 3 series and second 3 series have different echo times).', default=None)
-    rpe_options.add_argument('-eddy_fakeb',metavar=('<factor1,factor2,...'),help='specify how b-values of the input series should be scaled, for use with variable TE or b-shape data.', default=None)
-    rpe_options.add_argument('-rpe_none', action='store_true', help='Specify that no reversed phase-encoding image data is being provided; eddy will perform eddy current and motion correction only')
-    rpe_options.add_argument('-rpe_pair', metavar=('<reverse PE b=0 image>'), help='Specify the reverse phase encoding image')
-    rpe_options.add_argument('-rpe_all', metavar=('<reverse PE dwi volume>'), help='Specify that ALL DWIs have been acquired with opposing phase-encoding; this information will be used to perform a recombination of image volumes (each pair of volumes with the same b-vector but different phase encoding directions will be combined together into a single volume). The argument to this option is the set of volumes with reverse phase encoding but the same b-vectors as the input image')
-    rpe_options.add_argument('-rpe_header', action='store_true', help='Specify that the phase-encoding information can be found in the image header(s), and that this is the information that the script should use')
-    rpe_options.add_argument('-rpe_te', metavar=('<echo time (s)>'), help='Specify the echo time of the reverse phase encoded image, if it is not accompanied by a bids .json sidecar.')
-    rpe_options.add_argument('-eddy_quad_output', metavar=('<path>'), help='path to a not yet existing directory you want to save eddy_quad output to')
-    rpe_options.add_argument('-eddy_quad_off', action='store_true', help='skip eddy_quad')
+        "eddy_cuda when a compatible GPU is detected and falls back to eddy_cpu otherwise. "
+        '"cpu" forces eddy_cpu. "cuda" forces eddy_cuda and fails if no usable CUDA build/GPU is found '
+        '(an "eddy_cuda" soft-link in PATH takes precedence over the binaries in $FSLDIR/bin).',
+    )
+    rpe_options.add_argument(
+        "-eddy_groups",
+        metavar=("<index1,index2,..."),
+        help="specify how input series should be grouped when running eddy, for use with variable TE or b-shape data. (Comma separated list of integers beginning with 1, i.e. 1,1,1,2,2,2 for 6 series where the first 3 series and second 3 series have different echo times).",
+        default=None,
+    )
+    rpe_options.add_argument(
+        "-eddy_fakeb",
+        metavar=("<factor1,factor2,..."),
+        help="specify how b-values of the input series should be scaled, for use with variable TE or b-shape data.",
+        default=None,
+    )
+    rpe_options.add_argument(
+        "-rpe_none",
+        action="store_true",
+        help="Specify that no reversed phase-encoding image data is being provided; eddy will perform eddy current and motion correction only",
+    )
+    rpe_options.add_argument(
+        "-rpe_pair",
+        metavar=("<reverse PE b=0 image>"),
+        help="Specify the reverse phase encoding image",
+    )
+    rpe_options.add_argument(
+        "-rpe_all",
+        metavar=("<reverse PE dwi volume>"),
+        help="Specify that ALL DWIs have been acquired with opposing phase-encoding; this information will be used to perform a recombination of image volumes (each pair of volumes with the same b-vector but different phase encoding directions will be combined together into a single volume). The argument to this option is the set of volumes with reverse phase encoding but the same b-vectors as the input image",
+    )
+    rpe_options.add_argument(
+        "-rpe_header",
+        action="store_true",
+        help="Specify that the phase-encoding information can be found in the image header(s), and that this is the information that the script should use",
+    )
+    rpe_options.add_argument(
+        "-rpe_te",
+        metavar=("<echo time (s)>"),
+        help="Specify the echo time of the reverse phase encoded image, if it is not accompanied by a bids .json sidecar.",
+    )
+    rpe_options.add_argument(
+        "-eddy_quad_output",
+        metavar=("<path>"),
+        help="path to a not yet existing directory you want to save eddy_quad output to",
+    )
+    rpe_options.add_argument("-eddy_quad_off", action="store_true", help="skip eddy_quad")
 
-    gnc_options = cmdline.add_argument_group('Options for gradient nonlinearity correction')
-    gnc_options.add_argument('-gnc_grad_coeff', metavar=('<coeff file>'),
-        help='Path to scanner gradient coefficient file for gradient nonlinearity '
-             'correction (spatial unwarping, backend chosen via -gnc_backend). Providing '
-             'this enables the step and also produces a native gradient Jacobian '
-             'tagged with its backend, written to the scratch directory as gnc_graddev.nii.gz '
-             '(use -nocleanup to keep it), for use with designer2/tmi.py\'s -gnc option. '
-             'Currently only supported with -eddy combined with -rpe_pair or -rpe_none '
-             '(not -rpe_all, -rpe_header, -eddy_groups, -pre_align, or '
-             '-ants_motion_correction). Skipped if the BIDS sidecar(s) report '
-             'NonlinearGradientCorrection=true; errors if the DWI and RPE sidecars disagree.')
-    gnc_options.add_argument('-gnc_backend', choices=['gradunwarp', 'tortoise'], default='tortoise',
-        help='Backend used to compute the gradient nonlinearity correction warp and L '
-             'tensor. "tortoise" (default) uses TORTOISE\'s '
-             'CreateGradientNonlinearityBMatrix; "gradunwarp" uses gradient_unwarp.py '
-             'plus FSL\'s calc_grad_perc_dev. Both produce an equivalent corrected '
-             'warp and L tensor.')
-    gnc_options.add_argument('-gnc_scanner', choices=['siemens', 'ge'], default='siemens',
-        help='Scanner vendor. Passed through to gradient_unwarp for -gnc_backend '
-             'gradunwarp; mapped to TORTOISE\'s GE/non-GE --isGE flag for -gnc_backend '
-             'tortoise.')
+    gnc_options = cmdline.add_argument_group("Options for gradient nonlinearity correction")
+    gnc_options.add_argument(
+        "-gnc_grad_coeff",
+        metavar=("<coeff file>"),
+        help="Path to scanner gradient coefficient file for gradient nonlinearity "
+        "correction (spatial unwarping, backend chosen via -gnc_backend). Providing "
+        "this enables the step and also produces a native gradient Jacobian "
+        "tagged with its backend, written to the scratch directory as gnc_graddev.nii.gz "
+        "(use -nocleanup to keep it), for use with designer2/tmi.py's -gnc option. "
+        "Currently only supported with -eddy combined with -rpe_pair or -rpe_none "
+        "(not -rpe_all, -rpe_header, -eddy_groups, -pre_align, or "
+        "-ants_motion_correction). Skipped if the BIDS sidecar(s) report "
+        "NonlinearGradientCorrection=true; errors if the DWI and RPE sidecars disagree.",
+    )
+    gnc_options.add_argument(
+        "-gnc_backend",
+        choices=["gradunwarp", "tortoise"],
+        default="tortoise",
+        help="Backend used to compute the gradient nonlinearity correction warp and L "
+        'tensor. "tortoise" (default) uses TORTOISE\'s '
+        'CreateGradientNonlinearityBMatrix; "gradunwarp" uses gradient_unwarp.py '
+        "plus FSL's calc_grad_perc_dev. Both produce an equivalent corrected "
+        "warp and L tensor.",
+    )
+    gnc_options.add_argument(
+        "-gnc_scanner",
+        choices=["siemens", "ge"],
+        default="siemens",
+        help="Scanner vendor. Passed through to gradient_unwarp for -gnc_backend "
+        "gradunwarp; mapped to TORTOISE's GE/non-GE --isGE flag for -gnc_backend "
+        "tortoise.",
+    )
 
-    etc_options = cmdline.add_argument_group('Other options')
-    etc_options.add_argument('-set_seed', action='store_true', help='set random seed and make eddy deterministic', default=False)
+    etc_options = cmdline.add_argument_group("Other options")
+    etc_options.add_argument(
+        "-set_seed",
+        action="store_true",
+        help="set random seed and make eddy deterministic",
+        default=False,
+    )
 
-def execute(): #pylint: disable=unused-variable
-    from mrtrix3 import app, fsl, run, path, MRtrixError #pylint: disable=no-name-in-module, import-outside-toplevel
+
+def execute():  # pylint: disable=unused-variable
+    from mrtrix3 import app, fsl, run, path, MRtrixError  # pylint: disable=no-name-in-module, import-outside-toplevel
     import pandas as pd
     import numpy as np
     import os
@@ -161,18 +350,17 @@ def execute(): #pylint: disable=unused-variable
     # point) - mutating os.environ here would have no effect on it, so the
     # dict itself must be updated directly.
     if app.ARGS.bzero_threshold != 10.0:
-        bzero_config_path = os.path.join(app.SCRATCH_DIR, 'designer_mrtrix.conf')
-        with open(bzero_config_path, 'w') as bzero_config_file:
-            bzero_config_file.write(f'BZeroThreshold: {app.ARGS.bzero_threshold}\n')
-        run.shared.env['MRTRIX_CONFIGFILE'] = bzero_config_path
+        bzero_config_path = os.path.join(app.SCRATCH_DIR, "designer_mrtrix.conf")
+        with open(bzero_config_path, "w") as bzero_config_file:
+            bzero_config_file.write(f"BZeroThreshold: {app.ARGS.bzero_threshold}\n")
+        run.shared.env["MRTRIX_CONFIGFILE"] = bzero_config_path
 
     # grab the fsl suffix stored in $FSLOUTPUTTYPLE
     fsl_suffix = fsl.suffix()
 
     # create dict containing metadata from either user input args or bids .json sidecars
-    dwi_metadata = get_input_info(
-        app.ARGS.input, app.ARGS.fslbval, app.ARGS.fslbvec, app.ARGS.bids)
-    
+    dwi_metadata = get_input_info(app.ARGS.input, app.ARGS.fslbval, app.ARGS.fslbvec, app.ARGS.bids)
+
     # if rpe_pair is selected then get metadata for the rpe_data
     rpe_json = None
     if getattr(app.ARGS, "rpe_pair", None):
@@ -183,9 +371,9 @@ def execute(): #pylint: disable=unused-variable
         rpe_path = app.ARGS.rpe_pair
         # Strip off .gz if present, then .nii
         if rpe_path.endswith(".nii.gz"):
-            base = rpe_path[:-7]   # remove .nii.gz
+            base = rpe_path[:-7]  # remove .nii.gz
         elif rpe_path.endswith(".nii"):
-            base = rpe_path[:-4]   # remove .nii
+            base = rpe_path[:-4]  # remove .nii
         else:
             base, _ = os.path.splitext(rpe_path)
 
@@ -193,9 +381,7 @@ def execute(): #pylint: disable=unused-variable
         rpe_bvec = base + ".bvec"
         rpe_json = base + ".json"
 
-        rpe_metadata = get_input_info(
-            rpe_path, rpe_bval, rpe_bvec, rpe_json
-        )
+        rpe_metadata = get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
 
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner
@@ -211,18 +397,25 @@ def execute(): #pylint: disable=unused-variable
         # accept either the raw scanner export (with its '#' header comments)
         # or an already-stripped file - the GNC backends only understand the latter
         gnc_grad_coeff = strip_coeff_header(gnc_grad_coeff, app.SCRATCH_DIR)
-        gnc_sidecars = list(dwi_metadata['bidslist'])
+        gnc_sidecars = list(dwi_metadata["bidslist"])
         if app.ARGS.eddy and rpe_json:
             gnc_sidecars.append(rpe_json)
         gnc_enabled = resolve_gnc_request(gnc_sidecars)
 
     if gnc_enabled and app.ARGS.eddy:
-        gnc_unsupported = (app.ARGS.rpe_all or app.ARGS.rpe_header or app.ARGS.eddy_groups
-                            or app.ARGS.pre_align or app.ARGS.ants_motion_correction)
+        gnc_unsupported = (
+            app.ARGS.rpe_all
+            or app.ARGS.rpe_header
+            or app.ARGS.eddy_groups
+            or app.ARGS.pre_align
+            or app.ARGS.ants_motion_correction
+        )
         if gnc_unsupported or not (app.ARGS.rpe_pair or app.ARGS.rpe_none):
-            raise MRtrixError('-gnc_grad_coeff currently only supports -eddy combined '
-                               'with -rpe_pair or -rpe_none (no -rpe_all, -rpe_header, '
-                               '-eddy_groups, -pre_align, or -ants_motion_correction).')
+            raise MRtrixError(
+                "-gnc_grad_coeff currently only supports -eddy combined "
+                "with -rpe_pair or -rpe_none (no -rpe_all, -rpe_header, "
+                "-eddy_groups, -pre_align, or -ants_motion_correction)."
+            )
 
     # ensure inputs are reasonable for subsequent dwi processing
     # assert_inputs(dwi_metadata, app.ARGS.pe_dir, app.ARGS.pf)
@@ -232,33 +425,31 @@ def execute(): #pylint: disable=unused-variable
 
     # get a table of b-shells, echo times, and b-shapes
     shell_table = create_shell_table(dwi_metadata)
-    shell_rows = ['b-value', 'b-shape', 'n volumes', 'echo time']
-    shell_df = pd.DataFrame(data = shell_table, 
-                  index = shell_rows)
-    print('input DWI data has properties:')
+    shell_rows = ["b-value", "b-shape", "n volumes", "echo time"]
+    shell_df = pd.DataFrame(data=shell_table, index=shell_rows)
+    print("input DWI data has properties:")
     print(shell_df)
 
     outpath = Path(app.ARGS.output)
     abs_outpath = outpath.resolve()
     abs_outpath.parent.mkdir(parents=True, exist_ok=True)
-    if abs_outpath.suffix == '':
-        abs_outpath = abs_outpath.with_suffix('.nii')
+    if abs_outpath.suffix == "":
+        abs_outpath = abs_outpath.with_suffix(".nii")
 
     app.goto_scratch_dir()
-    
+
     # begin pipeline
 
     # denoising
     if app.ARGS.denoise:
         if app.ARGS.phase:
-            phasepath = 'phase.nii'
+            phasepath = "phase.nii"
         else:
             phasepath = None
 
         # by default perform mppca denoising with optional phase denoising for complex data
-        run_mppca(
-            app.ARGS.extent, phasepath, app.ARGS.shrinkage, app.ARGS.algorithm, dwi_metadata)
-    
+        run_mppca(app.ARGS.extent, phasepath, app.ARGS.shrinkage, app.ARGS.algorithm, dwi_metadata)
+
     # patch2self can be run either in addition or alternatively to mppca
     if app.ARGS.patch2self:
         run_patch2self()
@@ -269,14 +460,22 @@ def execute(): #pylint: disable=unused-variable
 
     # Always run degibbs on main input if --degibbs is set
     if getattr(app.ARGS, "degibbs", False):
-        run_degibbs_flexible("working.mif", dwi_metadata['pf'], dwi_metadata['pe_dir'], dwi_metadata['stride'], output_prefix="working")
+        run_degibbs_flexible(
+            "working.mif",
+            dwi_metadata["pf"],
+            dwi_metadata["pe_dir"],
+            dwi_metadata["stride"],
+            output_prefix="working",
+        )
 
     # gradient nonlinearity correction (spatial unwarping) - must run before any
     # other spatial transform (pre_align/ants_motion_correction/eddy) so its warp
     # can later be composed with eddy's per-volume displacement field
     gnc_rpe_pair = None
     if gnc_enabled:
-        assert gnc_grad_coeff is not None  # gnc_enabled can only be set inside the -gnc_grad_coeff branch above
+        assert (
+            gnc_grad_coeff is not None
+        )  # gnc_enabled can only be set inside the -gnc_grad_coeff branch above
         gnc_rpe_pair = run_gnc_precorrection(dwi_metadata, gnc_grad_coeff)
 
     # rigid alignment of b0s from separate input series
@@ -302,13 +501,12 @@ def execute(): #pylint: disable=unused-variable
     if app.ARGS.mask or app.ARGS.normalize:
         create_brainmask(fsl_suffix, dwi_metadata, app.ARGS.skullstrip_backend)
 
-
     # Forced after b1 correction - added by omnia (enable)
     # normalize separate input series (voxelwise) such that b0 images are properly scaled
     if app.ARGS.normalize or app.ARGS.b1correct:
-        if app.ARGS.b1correct: 
+        if app.ARGS.b1correct:
             print("running b0 normalization because -b1correct was requested.")
-        run_normalization(dwi_metadata)  
+        run_normalization(dwi_metadata)
 
     # # rician bias correction
     # if app.ARGS.phase and app.ARGS.rician:
@@ -316,48 +514,62 @@ def execute(): #pylint: disable=unused-variable
     # elif app.ARGS.rician and not app.ARGS.phase:
     #     run_rice_bias_correct(dwi_metadata)
 
+    run.command(
+        "mrinfo -export_grad_fsl dwi_designer.bvec dwi_designer.bval working.mif", show=False
+    )
 
-    run.command('mrinfo -export_grad_fsl dwi_designer.bvec dwi_designer.bval working.mif', show=False)
+    orig_stride = dwi_metadata["stride"]
+    run.command(
+        "mrconvert -force -stride %s -datatype float32le working.mif dwi_designer.nii"
+        % (orig_stride),
+        show=False,
+    )
 
-    orig_stride = dwi_metadata['stride']
-    run.command('mrconvert -force -stride %s -datatype float32le working.mif dwi_designer.nii' %
-                (orig_stride), show=False)
-    
     dir_path = abs_outpath.parent
     out_name = abs_outpath.stem
 
     if app.ARGS.datatype:
-        run.command('mrconvert -force -stride %s -datatype %s -export_grad_fsl "%s" "%s" %s "%s"' % 
-            (orig_stride,
-             app.ARGS.datatype, 
-            dir_path / f"{out_name}.bvec",
-            dir_path / f"{out_name}.bval",
-            'working.mif',
-            abs_outpath))
+        run.command(
+            'mrconvert -force -stride %s -datatype %s -export_grad_fsl "%s" "%s" %s "%s"'
+            % (
+                orig_stride,
+                app.ARGS.datatype,
+                dir_path / f"{out_name}.bvec",
+                dir_path / f"{out_name}.bval",
+                "working.mif",
+                abs_outpath,
+            )
+        )
     else:
-        run.command('mrconvert -force -stride %s -export_grad_fsl "%s" "%s" %s "%s"' % 
-            (orig_stride,
-            dir_path / f"{out_name}.bvec",
-            dir_path / f"{out_name}.bval",
-            'working.mif', 
-            abs_outpath))
+        run.command(
+            'mrconvert -force -stride %s -export_grad_fsl "%s" "%s" %s "%s"'
+            % (
+                orig_stride,
+                dir_path / f"{out_name}.bvec",
+                dir_path / f"{out_name}.bval",
+                "working.mif",
+                abs_outpath,
+            )
+        )
 
-    bshapes = dwi_metadata['bshape_per_volume']
-    tes = dwi_metadata['echo_time_per_volume']
+    bshapes = dwi_metadata["bshape_per_volume"]
+    tes = dwi_metadata["echo_time_per_volume"]
     if len(set(bshapes)) > 1:
-        np.savetxt(dir_path / f"{out_name}.bshape", bshapes, fmt='%s', delimiter=' ', newline=' ')
+        np.savetxt(dir_path / f"{out_name}.bshape", bshapes, fmt="%s", delimiter=" ", newline=" ")
 
     if len(set(tes)) > 1:
-        np.savetxt(dir_path / f"{out_name}.echotime", tes, fmt='%s', delimiter=' ', newline=' ')
+        np.savetxt(dir_path / f"{out_name}.echotime", tes, fmt="%s", delimiter=" ", newline=" ")
 
-    #eddy_quad
+    # eddy_quad
     if app.ARGS.eddy:
         run_eddy_quad()
 
 
 def main():
     import mrtrix3
-    mrtrix3.execute() #pylint: disable=no-member
-    
+
+    mrtrix3.execute()  # pylint: disable=no-member
+
+
 if __name__ == "__main__":
     main()

@@ -34,31 +34,33 @@ def apply_warp_to_series(
     """
     from mrtrix3 import run, image
 
-    n_volumes = int(image.Header(input_path).size()[3]) if len(image.Header(input_path).size()) == 4 else 1
+    n_volumes = (
+        int(image.Header(input_path).size()[3]) if len(image.Header(input_path).size()) == 4 else 1
+    )
 
     # fslsplit only understands NIfTI, but input_path may be a .mif (e.g. a
     # user-supplied -rpe_pair), so convert through a NIfTI intermediate first.
-    split_input = f'{split_prefix}input.nii.gz'
-    run.command(f'mrconvert -force {input_path} {split_input}')
-    run.command(f'fslsplit {split_input} {split_prefix} -t')
+    split_input = f"{split_prefix}input.nii.gz"
+    run.command(f"mrconvert -force {input_path} {split_input}")
+    run.command(f"fslsplit {split_input} {split_prefix} -t")
     force_remove(split_input)
 
     warped_files = []
     for i in range(n_volumes):
-        idx = f'{i:04d}'
-        vol_in = f'{split_prefix}{idx}.nii.gz'
-        vol_out = f'{split_prefix}{idx}_gnc.nii.gz'
+        idx = f"{i:04d}"
+        vol_in = f"{split_prefix}{idx}.nii.gz"
+        vol_out = f"{split_prefix}{idx}_gnc.nii.gz"
         run.command(
-            f'applywarp --rel --interp=spline --datatype=float '
-            f'-i {vol_in} -r {ref_volume_nii} -w {rel_warp_path} -o {vol_out}'
+            f"applywarp --rel --interp=spline --datatype=float "
+            f"-i {vol_in} -r {ref_volume_nii} -w {rel_warp_path} -o {vol_out}"
         )
         force_remove(vol_in)
         warped_files.append(vol_out)
 
     if n_volumes == 1:
-        run.command(f'mrconvert -force {warped_files[0]} {output_path}')
+        run.command(f"mrconvert -force {warped_files[0]} {output_path}")
     else:
-        run.command(f'mrcat -force -axis 3 {" ".join(warped_files)} {output_path}')
+        run.command(f"mrcat -force -axis 3 {' '.join(warped_files)} {output_path}")
     force_remove(*warped_files)
 
 
@@ -88,48 +90,52 @@ def run_gnc_precorrection(dwi_metadata: dict[str, Any], coeff_file: str | Path) 
     """
     from mrtrix3 import app, run
 
-    stride = dwi_metadata['stride']
+    stride = dwi_metadata["stride"]
 
-    run.command('mrconvert -force working.mif working_predistort.mif')
+    run.command("mrconvert -force working.mif working_predistort.mif")
     run.command(
-        'mrconvert -force -export_grad_fsl working.bvec working.bval working.mif working_gnc_in.nii.gz'
+        "mrconvert -force -export_grad_fsl working.bvec working.bval working.mif working_gnc_in.nii.gz"
     )
-    run.command('mrconvert -force -coord 3 0 -axes 0,1,2 working_gnc_in.nii.gz gnc_ref_vol.nii.gz')
+    run.command("mrconvert -force -coord 3 0 -axes 0,1,2 working_gnc_in.nii.gz gnc_ref_vol.nii.gz")
 
     # 'gnc' is a fixed scratch basename so finalize_single_interpolation() can
     # reuse the same relative warp (gnc_warp_rel.nii.gz) after eddy runs, and
     # so the final output stage can export the L tensor (gnc_graddev.nii.gz).
     backend = app.ARGS.gnc_backend
     scanner = app.ARGS.gnc_scanner
-    compute_gnc_warp('gnc_ref_vol.nii.gz', coeff_file, scanner, 'gnc', backend=backend)
-    derive_gnc_graddev('gnc_ref_vol.nii.gz', coeff_file, scanner, 'gnc', backend)
+    compute_gnc_warp("gnc_ref_vol.nii.gz", coeff_file, scanner, "gnc", backend=backend)
+    derive_gnc_graddev("gnc_ref_vol.nii.gz", coeff_file, scanner, "gnc", backend)
 
     apply_warp_to_series(
-        'working_gnc_in.nii.gz', 'gnc_warp_rel.nii.gz', 'gnc_ref_vol.nii.gz',
-        'working_gnc.nii.gz', 'vol_working_')
-    force_remove('working_gnc_in.nii.gz')
-    run.command(
-        f'mrconvert -force -stride {stride} -fslgrad working.bvec working.bval '
-        f'working_gnc.nii.gz working.mif'
+        "working_gnc_in.nii.gz",
+        "gnc_warp_rel.nii.gz",
+        "gnc_ref_vol.nii.gz",
+        "working_gnc.nii.gz",
+        "vol_working_",
     )
-    force_remove('working_gnc.nii.gz')
+    force_remove("working_gnc_in.nii.gz")
+    run.command(
+        f"mrconvert -force -stride {stride} -fslgrad working.bvec working.bval "
+        f"working_gnc.nii.gz working.mif"
+    )
+    force_remove("working_gnc.nii.gz")
 
-    if not getattr(app.ARGS, 'rpe_pair', None):
+    if not getattr(app.ARGS, "rpe_pair", None):
         return None
 
     rpe_path = app.ARGS.rpe_pair
     rpe_base, _ = splitext_(rpe_path)
 
-    run.command('mrconvert -force gnc_ref_vol.nii.gz rpe_gnc_ref.nii.gz')
+    run.command("mrconvert -force gnc_ref_vol.nii.gz rpe_gnc_ref.nii.gz")
     apply_warp_to_series(
-        rpe_path, 'gnc_warp_rel.nii.gz', 'rpe_gnc_ref.nii.gz',
-        'rpe_pair_gnc.nii.gz', 'vol_rpe_')
+        rpe_path, "gnc_warp_rel.nii.gz", "rpe_gnc_ref.nii.gz", "rpe_pair_gnc.nii.gz", "vol_rpe_"
+    )
 
-    gnc_rpe_path = str(Path.cwd() / 'rpe_pair_gnc.nii.gz')
+    gnc_rpe_path = str(Path.cwd() / "rpe_pair_gnc.nii.gz")
     gnc_rpe_base, _ = splitext_(gnc_rpe_path)
     # rpe_pair is always a NIfTI image, so its gradient table (if any) lives
     # in sidecar .bval/.bvec files next to it; carry them over by basename.
-    for sidecar_ext in ('.json', '.bval', '.bvec'):
+    for sidecar_ext in (".json", ".bval", ".bvec"):
         src = rpe_base + sidecar_ext
         if Path(src).exists():
             shutil.copy(src, gnc_rpe_base + sidecar_ext)
@@ -167,56 +173,54 @@ def finalize_single_interpolation(
     """
     from mrtrix3 import run
 
-    stride = dwi_metadata['stride']
+    stride = dwi_metadata["stride"]
 
     # fslsplit only understands NIfTI, so convert through a NIfTI intermediate first.
-    run.command('mrconvert -force working_predistort.mif working_predistort.nii.gz')
-    run.command('fslsplit working_predistort.nii.gz vol_predistort_ -t')
-    force_remove('working_predistort.nii.gz')
+    run.command("mrconvert -force working_predistort.mif working_predistort.nii.gz")
+    run.command("fslsplit working_predistort.nii.gz vol_predistort_ -t")
+    force_remove("working_predistort.nii.gz")
 
     corrected_files = []
     for i in range(n_volumes):
-        idx = f'{i:04d}'
-        eddy_field = f'{eddy_out_prefix}.eddy_displacement_fields.{i + 1:03d}.nii.gz'
-        vol_predistort = f'vol_predistort_{idx}.nii.gz'
+        idx = f"{i:04d}"
+        eddy_field = f"{eddy_out_prefix}.eddy_displacement_fields.{i + 1:03d}.nii.gz"
+        vol_predistort = f"vol_predistort_{idx}.nii.gz"
 
-        full_warp_rel = f'vol_{idx}_full_warp_rel.nii.gz'
+        full_warp_rel = f"vol_{idx}_full_warp_rel.nii.gz"
         run.command(
-            f'convertwarp --ref=gnc_ref_vol.nii.gz --rel '
-            f'--warp1=gnc_warp_rel.nii.gz --warp2={eddy_field} '
-            f'--relout --out={full_warp_rel}'
+            f"convertwarp --ref=gnc_ref_vol.nii.gz --rel "
+            f"--warp1=gnc_warp_rel.nii.gz --warp2={eddy_field} "
+            f"--relout --out={full_warp_rel}"
         )
 
-        eddy_warp_rel = f'vol_{idx}_eddy_warp_rel.nii.gz'
-        eddy_jacobians = f'vol_{idx}_eddy_jacobians.nii.gz'
+        eddy_warp_rel = f"vol_{idx}_eddy_warp_rel.nii.gz"
+        eddy_jacobians = f"vol_{idx}_eddy_jacobians.nii.gz"
         run.command(
-            f'convertwarp --ref=gnc_ref_vol.nii.gz --rel '
-            f'--warp1={eddy_field} --relout --out={eddy_warp_rel} '
-            f'--jacobian={eddy_jacobians}'
+            f"convertwarp --ref=gnc_ref_vol.nii.gz --rel "
+            f"--warp1={eddy_field} --relout --out={eddy_warp_rel} "
+            f"--jacobian={eddy_jacobians}"
         )
-        eddy_jacobian = f'vol_{idx}_eddy_jacobian.nii.gz'
-        run.command(f'mrmath -axis 3 {eddy_jacobians} mean {eddy_jacobian} -force -quiet')
+        eddy_jacobian = f"vol_{idx}_eddy_jacobian.nii.gz"
+        run.command(f"mrmath -axis 3 {eddy_jacobians} mean {eddy_jacobian} -force -quiet")
 
-        transformed = f'vol_{idx}_full_transformed.nii.gz'
+        transformed = f"vol_{idx}_full_transformed.nii.gz"
         run.command(
-            f'applywarp --rel --interp=spline --datatype=float '
-            f'-i {vol_predistort} -r gnc_ref_vol.nii.gz '
-            f'-w {full_warp_rel} -o {transformed}'
+            f"applywarp --rel --interp=spline --datatype=float "
+            f"-i {vol_predistort} -r gnc_ref_vol.nii.gz "
+            f"-w {full_warp_rel} -o {transformed}"
         )
         force_remove(vol_predistort)
 
-        corrected = f'vol_{idx}_full_corrected.nii.gz'
-        run.command(
-            f'mrcalc {transformed} {eddy_jacobian} -multiply {corrected} -force -quiet'
-        )
+        corrected = f"vol_{idx}_full_corrected.nii.gz"
+        run.command(f"mrcalc {transformed} {eddy_jacobian} -multiply {corrected} -force -quiet")
         force_remove(full_warp_rel, eddy_warp_rel, eddy_jacobians, eddy_jacobian, transformed)
         corrected_files.append(corrected)
 
-    run.command(f'mrcat -force -axis 3 {" ".join(corrected_files)} composite.nii.gz')
+    run.command(f"mrcat -force -axis 3 {' '.join(corrected_files)} composite.nii.gz")
     run.command(
-        f'mrconvert -force -stride {stride} '
-        f'-fslgrad {eddy_out_prefix}.eddy_rotated_bvecs {eddy_bvals_file} '
-        f'composite.nii.gz {mif_output}'
+        f"mrconvert -force -stride {stride} "
+        f"-fslgrad {eddy_out_prefix}.eddy_rotated_bvecs {eddy_bvals_file} "
+        f"composite.nii.gz {mif_output}"
     )
-    force_remove(*corrected_files, 'composite.nii.gz')
+    force_remove(*corrected_files, "composite.nii.gz")
     return mif_output

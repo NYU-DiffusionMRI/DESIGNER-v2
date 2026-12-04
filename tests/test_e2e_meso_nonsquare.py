@@ -41,8 +41,8 @@ def stats_computer(runner: E2ERunner) -> StatsComputer:
 def tol_profile(tolerance_config: dict) -> ToleranceProfile:
     profile = tolerance_config["dataset_profiles"]["D1"]
     return tolerance_config["tolerances"][profile]
-    
-    
+
+
 def test_wm_ratio(stats_computer: StatsComputer, tol_profile: ToleranceProfile):
     print("E2E TEST: D1 MESO NON-SQUARE")
     wm_ratio = stats_computer.compute_wm_ratio()
@@ -52,7 +52,12 @@ def test_wm_ratio(stats_computer: StatsComputer, tol_profile: ToleranceProfile):
 
 
 @pytest.mark.parametrize("preproc_stage, expected_stats", ground_truth["b0_stats"].items())
-def test_b0_stats(stats_computer: StatsComputer, preproc_stage: DWIStage, expected_stats: StatsDict, tol_profile: ToleranceProfile):
+def test_b0_stats(
+    stats_computer: StatsComputer,
+    preproc_stage: DWIStage,
+    expected_stats: StatsDict,
+    tol_profile: ToleranceProfile,
+):
     print("E2E TEST: D1 MESO NON-SQUARE")
     b0_stats = stats_computer.compute_b0_roi_stats(preproc_stage)
     assert_stats(b0_stats, expected_stats, tol_profile=tol_profile, context=preproc_stage)
@@ -60,7 +65,12 @@ def test_b0_stats(stats_computer: StatsComputer, preproc_stage: DWIStage, expect
 
 
 @pytest.mark.parametrize("fa_model, expected_stats", ground_truth["fa_stats"].items())
-def test_fa_stats(stats_computer: StatsComputer, fa_model: DiffusionModelType, expected_stats: StatsDict, tol_profile: ToleranceProfile):
+def test_fa_stats(
+    stats_computer: StatsComputer,
+    fa_model: DiffusionModelType,
+    expected_stats: StatsDict,
+    tol_profile: ToleranceProfile,
+):
     print("E2E TEST: D1 MESO NON-SQUARE")
     fa_stats = stats_computer.compute_fa_roi_stats(fa_model)
     assert_stats(fa_stats, expected_stats, tol_profile=tol_profile, context=fa_model)

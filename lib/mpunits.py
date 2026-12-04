@@ -13,26 +13,26 @@ def vectorize(image, mask):
     - Used by all classes so adding as global function
     """
     if mask is None:
-        mask = np.ones((image.shape[0], image.shape[1], image.shape[2]), order='F')
+        mask = np.ones((image.shape[0], image.shape[1], image.shape[2]), order="F")
 
     if image.ndim == 1:
         image = np.expand_dims(image, axis=0)
 
     if image.ndim == 2:
         n = image.shape[0]
-        s = np.zeros((mask.shape[0], mask.shape[1], mask.shape[2], n), order='F')
+        s = np.zeros((mask.shape[0], mask.shape[1], mask.shape[2], n), order="F")
         for i in range(0, n):
             dummy = np.zeros((mask.shape))
-            dummy[mask] = image[i,:]
-            s[:,:,:,i] = dummy
+            dummy[mask] = image[i, :]
+            s[:, :, :, i] = dummy
 
     if image.ndim == 3:
         image = np.expand_dims(image, axis=-1)
 
     if image.ndim == 4:
-        s = np.zeros((image.shape[-1], np.sum(mask).astype(int)), order='F')
+        s = np.zeros((image.shape[-1], np.sum(mask).astype(int)), order="F")
         for i in range(0, image.shape[-1]):
-            tmp = image[:,:,:,i]
-            s[i,:] = tmp[mask]
+            tmp = image[:, :, :, i]
+            s[i, :] = tmp[mask]
 
     return np.squeeze(s)

@@ -69,18 +69,21 @@ def test_sanitize_graddev_matrix_accepts_flat_and_square_shapes():
     assert np.array_equal(out_square, out_flat)
 
 
-@pytest.mark.parametrize('scanner,expected', [
-    ('siemens', False),
-    ('ge', True),
-])
+@pytest.mark.parametrize(
+    "scanner,expected",
+    [
+        ("siemens", False),
+        ("ge", True),
+    ],
+)
 def test_resolve_is_ge(scanner, expected):
     assert resolve_is_ge(scanner) is expected
 
 
 def test_strip_coeff_header_removes_hash_prefixed_lines(tmp_path):
-    body = '  1 A( 3, 0)                -0.452                                     z\n'
-    raw = tmp_path / 'coeff.grad'
-    raw.write_text('# header line one\n# header line two\n' + body)
+    body = "  1 A( 3, 0)                -0.452                                     z\n"
+    raw = tmp_path / "coeff.grad"
+    raw.write_text("# header line one\n# header line two\n" + body)
 
     out_path = strip_coeff_header(raw, tmp_path)
 
@@ -89,8 +92,8 @@ def test_strip_coeff_header_removes_hash_prefixed_lines(tmp_path):
 
 
 def test_strip_coeff_header_passes_through_header_free_file(tmp_path):
-    body = '  1 A( 3, 0)                -0.452                                     z\n'
-    pre_stripped = tmp_path / 'coeff_cut.grad'
+    body = "  1 A( 3, 0)                -0.452                                     z\n"
+    pre_stripped = tmp_path / "coeff_cut.grad"
     pre_stripped.write_text(body)
 
     out_path = strip_coeff_header(pre_stripped, tmp_path)

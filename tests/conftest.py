@@ -1,6 +1,7 @@
 import pytest
 import yaml
 
+
 def pytest_addoption(parser):
     parser.addoption(
         "--no-cleanup",
@@ -14,5 +15,5 @@ def pytest_addoption(parser):
 def tolerance_config() -> dict:
     with open("tests/tolerance_config.yaml") as f:
         config = yaml.safe_load(f)
-    
+
     return config

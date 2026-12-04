@@ -31,7 +31,9 @@ def load_gnc_field(filename, dwi, gnc_format=None):
     convention_source = "-gnc_format"
     if not filename.lower().endswith((".nii", ".nii.gz")):
         if gnc_format in ("gradunwarp", "tortoise"):
-            raise MRtrixError("For a native graddev field, supply the original NIfTI with its voxel axes.")
+            raise MRtrixError(
+                "For a native graddev field, supply the original NIfTI with its voxel axes."
+            )
         run.command(["mrconvert", filename, "L_gnc.nii", "-force"], show=False)
         filename = "L_gnc.nii"
         if gnc_format is None:
@@ -67,8 +69,9 @@ def load_gnc_field(filename, dwi, gnc_format=None):
     dwi_affine[:3, :3] *= dwi.vox[:3]
     voxel_to_voxel = np.linalg.solve(dwi_affine, field.affine)
     aligned = field.as_reoriented(nib.orientations.io_orientation(voxel_to_voxel))
-    if (aligned.shape[:3] != dwi.shape[:3]
-            or not np.allclose(aligned.affine, dwi_affine, rtol=0, atol=1e-4)):
+    if aligned.shape[:3] != dwi.shape[:3] or not np.allclose(
+        aligned.affine, dwi_affine, rtol=0, atol=1e-4
+    ):
         raise MRtrixError("-gnc field must be on the same spatial grid as the input DWI.")
 
     blocks = np.asanyarray(aligned.dataobj).reshape(*aligned.shape[:3], 3, 3)

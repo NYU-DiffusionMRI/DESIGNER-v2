@@ -4,6 +4,7 @@ The underlying signal is Y @ coefficients; the observations are magnitude data.
 Fit the Rician *mean* by nonlinear least squares, not the Rician likelihood,
 or select constrained linear least squares on clipped-corrected magnitudes.
 """
+
 import warnings
 
 import numpy as np
@@ -15,9 +16,11 @@ from scipy.optimize import least_squares, minimize, LinearConstraint
 def diagnostics_to_images(diagnostics, mask):
     """Expand voxel-by-shell solver diagnostics onto the input image grid."""
     mask = np.asarray(mask, dtype=bool)
-    names = {'early_stopped':'RicianSH_early_stop',
-             'constrained_iterations':'RicianSH_iterations',
-             'nonconverged':'RicianSH_nonconverged'}
+    names = {
+        "early_stopped": "RicianSH_early_stop",
+        "constrained_iterations": "RicianSH_iterations",
+        "nonconverged": "RicianSH_nonconverged",
+    }
     images = {}
     for key, name in names.items():
         values = diagnostics[key]
@@ -33,10 +36,10 @@ def nonnegative_directions(count=65536):
     A finite grid is not a continuous-sphere nonnegativity certificate.
     Acquired directions are included separately by the constrained fitter.
     """
-    z = 1 - 2 * (np.arange(count) + .5) / count
+    z = 1 - 2 * (np.arange(count) + 0.5) / count
     phi = np.arange(count) * np.pi * (3 - np.sqrt(5))
-    radius = np.sqrt(1 - z*z)
-    return np.column_stack((radius*np.cos(phi), radius*np.sin(phi), z))
+    radius = np.sqrt(1 - z * z)
+    return np.column_stack((radius * np.cos(phi), radius * np.sin(phi), z))
 
 
 def rician_mean_and_derivative(signal, sigma):
@@ -52,7 +55,7 @@ def rician_mean_and_derivative(signal, sigma):
     deriv = np.array(np.sign(signal), copy=True)
     regular = (sigma > 0) & (amplitude <= 1e4 * sigma)
     ratio = signal[regular] / sigma[regular]
-    z = (ratio / 2)**2
+    z = (ratio / 2) ** 2
     bessel_sum = i0e(z) + i1e(z)
     c = np.sqrt(np.pi / 2)
     mean[regular] = sigma[regular] * c * (i0e(z) + 2 * z * bessel_sum)
@@ -64,7 +67,7 @@ def rician_mean_and_derivative(signal, sigma):
     return mean, deriv
 
 
-def clipped_magnitude(measurements, sigma, *, mode='maxzero'):
+def clipped_magnitude(measurements, sigma, *, mode="maxzero"):
     """Correct magnitudes with max-zero or absolute value and NumPy broadcasting.
 
     Sigma is the Gaussian complex-component standard deviation in the same
@@ -72,12 +75,12 @@ def clipped_magnitude(measurements, sigma, *, mode='maxzero'):
     mode='maxzero' returns sqrt(max(0, M**2-sigma**2)); mode='abs' returns
     sqrt(abs(M**2-sigma**2)).
     """
-    if mode not in ('maxzero', 'abs'):
+    if mode not in ("maxzero", "abs"):
         raise ValueError("Magnitude correction mode must be 'maxzero' or 'abs'")
     measurements = np.asarray(measurements, dtype=float)
     sigma = np.asarray(sigma, dtype=float)
     difference = measurements**2 - sigma**2
-    return np.sqrt(np.abs(difference) if mode == 'abs' else np.maximum(0, difference))
+    return np.sqrt(np.abs(difference) if mode == "abs" else np.maximum(0, difference))
 
 
 def invert_rician_mean(mean, sigma):
@@ -88,8 +91,7 @@ def invert_rician_mean(mean, sigma):
     is the original per-measurement noise SD, not the SE of the sample mean.
     Vectorized bisection avoids the zero derivative at amplitude zero.
     """
-    mean, sigma = np.broadcast_arrays(np.asarray(mean, dtype=float),
-                                      np.asarray(sigma, dtype=float))
+    mean, sigma = np.broadcast_arrays(np.asarray(mean, dtype=float), np.asarray(sigma, dtype=float))
     if not np.all(np.isfinite(mean)) or not np.all(np.isfinite(sigma)) or np.any(sigma < 0):
         raise ValueError("Rician mean inversion requires finite means and nonnegative finite sigma")
     lower = np.zeros_like(mean)
@@ -105,9 +107,19 @@ def invert_rician_mean(mean, sigma):
     return np.where(sigma == 0, upper, lower)
 
 
-def fit_rician_sh(basis, measurements, sigma, chunk_size=256,
-                  constraint_basis=None, constrained_max_iter=None,
-                  diagnostics=None, *, clipped=False, n_jobs=1, clip_mode='maxzero'):
+def fit_rician_sh(
+    basis,
+    measurements,
+    sigma,
+    chunk_size=256,
+    constraint_basis=None,
+    constrained_max_iter=None,
+    diagnostics=None,
+    *,
+    clipped=False,
+    n_jobs=1,
+    clip_mode="maxzero",
+):
     """Fit the Rician mean, or clipped magnitudes, starting from corrected LLS.
 
     Shapes: basis (directions, coefficients), measurements (directions, voxels),
@@ -134,77 +146,120 @@ def fit_rician_sh(basis, measurements, sigma, chunk_size=256,
     run with one BLAS thread each. One worker retains the serial path.
     """
     if constrained_max_iter is not None and (
-            not isinstance(constrained_max_iter, (int, np.integer))
-            or constrained_max_iter < 1):
+        not isinstance(constrained_max_iter, (int, np.integer)) or constrained_max_iter < 1
+    ):
         raise ValueError("Rician SH constrained iteration limit must be a positive integer")
-    if clip_mode not in ('maxzero', 'abs'):
+    if clip_mode not in ("maxzero", "abs"):
         raise ValueError("SH clip_mode must be 'maxzero' or 'abs'")
     measurements = np.asarray(measurements, dtype=float)
     sigma = np.asarray(sigma, dtype=float)
     if n_jobs != 1 and measurements.shape[1] > 32:
         from joblib import Parallel, delayed, effective_n_jobs, parallel_config
-        workers = min(effective_n_jobs(n_jobs), (measurements.shape[1]+31)//32)
+
+        workers = min(effective_n_jobs(n_jobs), (measurements.shape[1] + 31) // 32)
         if workers > 1:
-            block_size = max(32, min(chunk_size,
-                (measurements.shape[1] + 4*workers-1)//(4*workers)))
-            with parallel_config(backend='loky', inner_max_num_threads=1):
+            block_size = max(
+                32, min(chunk_size, (measurements.shape[1] + 4 * workers - 1) // (4 * workers))
+            )
+            with parallel_config(backend="loky", inner_max_num_threads=1):
                 blocks = Parallel(n_jobs=workers)(
-                    delayed(_fit_parallel_block)(basis, measurements[:, start:start+block_size],
-                        sigma[start:start+block_size], constraint_basis, constrained_max_iter,
-                        diagnostics is not None, clipped, clip_mode)
-                    for start in range(0, measurements.shape[1], block_size))
+                    delayed(_fit_parallel_block)(
+                        basis,
+                        measurements[:, start : start + block_size],
+                        sigma[start : start + block_size],
+                        constraint_basis,
+                        constrained_max_iter,
+                        diagnostics is not None,
+                        clipped,
+                        clip_mode,
+                    )
+                    for start in range(0, measurements.shape[1], block_size)
+                )
             if diagnostics is not None:
                 for key in blocks[0][1]:
                     diagnostics[key] = np.concatenate([block[1][key] for block in blocks])
             return np.concatenate([block[0] for block in blocks], axis=1)
     if diagnostics is not None:
-        diagnostics['constrained_iterations'] = np.zeros(measurements.shape[1], dtype=np.int32)
-        diagnostics['early_stopped'] = np.zeros(measurements.shape[1], dtype=bool)
-        diagnostics['nonconverged'] = np.zeros(measurements.shape[1], dtype=bool)
+        diagnostics["constrained_iterations"] = np.zeros(measurements.shape[1], dtype=np.int32)
+        diagnostics["early_stopped"] = np.zeros(measurements.shape[1], dtype=bool)
+        diagnostics["nonconverged"] = np.zeros(measurements.shape[1], dtype=bool)
     indices = np.flatnonzero(sigma > 0)
     corrected = measurements.copy()
     corrected[:, indices] = clipped_magnitude(
-        measurements[:, indices], sigma[indices], mode=clip_mode if clipped else 'maxzero')
+        measurements[:, indices], sigma[indices], mode=clip_mode if clipped else "maxzero"
+    )
     initial = lstsq(basis, corrected)[0]
     result = np.array(initial, dtype=float, copy=True)
     if clipped:
         if constraint_basis is not None:
             result = _enforce_nonnegative(
-                basis, corrected, np.zeros_like(sigma), initial, result,
-                constraint_basis, chunk_size, constrained_max_iter, diagnostics)
+                basis,
+                corrected,
+                np.zeros_like(sigma),
+                initial,
+                result,
+                constraint_basis,
+                chunk_size,
+                constrained_max_iter,
+                diagnostics,
+            )
         return result
     unfinished = 0
     for start in range(0, indices.size, chunk_size):
-        ids = indices[start:start + chunk_size]
-        fitted, remaining = _fit_batch(
-            basis, measurements[:, ids].T, sigma[ids], result[:, ids].T)
+        ids = indices[start : start + chunk_size]
+        fitted, remaining = _fit_batch(basis, measurements[:, ids].T, sigma[ids], result[:, ids].T)
         result[:, ids] = fitted.T
         unfinished += remaining
     if unfinished:
         warnings.warn(
             f"Rician SH fit reached the iteration limit in {unfinished} voxel(s) "
             "in this shell; returning the best accepted coefficients.",
-            RuntimeWarning, stacklevel=2)
+            RuntimeWarning,
+            stacklevel=2,
+        )
     if constraint_basis is not None:
-        result = _enforce_nonnegative(basis, measurements, sigma, initial,
-                                      result, constraint_basis, chunk_size,
-                                      constrained_max_iter, diagnostics)
+        result = _enforce_nonnegative(
+            basis,
+            measurements,
+            sigma,
+            initial,
+            result,
+            constraint_basis,
+            chunk_size,
+            constrained_max_iter,
+            diagnostics,
+        )
     return result
 
 
-def _fit_parallel_block(basis, measurements, sigma, constraint_basis, max_iter,
-                        collect_diagnostics, clipped, clip_mode):
+def _fit_parallel_block(
+    basis, measurements, sigma, constraint_basis, max_iter, collect_diagnostics, clipped, clip_mode
+):
     diagnostics = {} if collect_diagnostics else None
     coefficients = fit_rician_sh(
-        basis, measurements, sigma, constraint_basis=constraint_basis,
-        constrained_max_iter=max_iter, diagnostics=diagnostics, clipped=clipped,
-        clip_mode=clip_mode)
+        basis,
+        measurements,
+        sigma,
+        constraint_basis=constraint_basis,
+        constrained_max_iter=max_iter,
+        diagnostics=diagnostics,
+        clipped=clipped,
+        clip_mode=clip_mode,
+    )
     return coefficients, diagnostics
 
 
-def _enforce_nonnegative(basis, measurements, sigma, initial, fitted,
-                         constraint_basis, chunk_size, max_iter=None,
-                         diagnostics=None):
+def _enforce_nonnegative(
+    basis,
+    measurements,
+    sigma,
+    initial,
+    fitted,
+    constraint_basis,
+    chunk_size,
+    max_iter=None,
+    diagnostics=None,
+):
     """Constraint generation avoids passing 65k inequalities to every QP.
 
     Each subproblem contains all acquired directions, an initial sphere
@@ -213,22 +268,28 @@ def _enforce_nonnegative(basis, measurements, sigma, initial, fitted,
     with a warning, never an unconstrained fallback.
     """
     constraint_basis = np.asarray(constraint_basis, dtype=float)
-    if (constraint_basis.ndim != 2 or constraint_basis.shape[1] != basis.shape[1]
-            or not np.all(np.isfinite(constraint_basis))):
-        raise ValueError('constraint_basis must be finite with one column per SH coefficient')
+    if (
+        constraint_basis.ndim != 2
+        or constraint_basis.shape[1] != basis.shape[1]
+        or not np.all(np.isfinite(constraint_basis))
+    ):
+        raise ValueError("constraint_basis must be finite with one column per SH coefficient")
     grid = np.vstack((basis, constraint_basis))
     # Feasibility restoration adjusts only the constant SH coefficient.
     if not np.allclose(grid[:, 0], grid[0, 0], rtol=1e-12, atol=0) or grid[0, 0] <= 0:
-        raise ValueError('Nonnegative SH fitting requires a positive constant first basis column')
+        raise ValueError("Nonnegative SH fitting requires a positive constant first basis column")
     constant = grid[0, 0]
     # Normalize the objective curvature for SLSQP's initial identity Hessian.
     # A positive scalar preserves the minimizer; scale ftol by the same
     # factor. This avoids overshooting into the spurious all-zero stationary
     # point at low SNR, where a trust-region restart would be expensive.
-    objective_scale = 2 / np.linalg.norm(basis, ord=2)**2
-    seed = np.unique(np.r_[np.arange(len(basis)),
-                           np.linspace(len(basis), len(grid)-1,
-                                       min(32, len(constraint_basis)), dtype=int)])
+    objective_scale = 2 / np.linalg.norm(basis, ord=2) ** 2
+    seed = np.unique(
+        np.r_[
+            np.arange(len(basis)),
+            np.linspace(len(basis), len(grid) - 1, min(32, len(constraint_basis)), dtype=int),
+        ]
+    )
     unfinished = 0
     early_stopped = 0
     for start in range(0, fitted.shape[1], chunk_size):
@@ -247,18 +308,18 @@ def _enforce_nonnegative(basis, measurements, sigma, initial, fitted,
                 else:
                     mean, derivative = rician_mean_and_derivative(signal, noise)
                 residual = mean - observed
-                return .5*(residual @ residual), basis.T @ (residual*derivative)
+                return 0.5 * (residual @ residual), basis.T @ (residual * derivative)
 
             def scaled_objective(coef):
                 cost, gradient = objective(coef)
-                return cost*objective_scale, gradient*objective_scale
+                return cost * objective_scale, gradient * objective_scale
 
             def feasible(coef, minimum=None):
                 coef = np.array(coef, copy=True)
                 if minimum is None:
                     minimum = np.min(grid @ coef)
                 if minimum < 0:
-                    coef[0] += (-minimum + 32*np.finfo(float).eps) / constant
+                    coef[0] += (-minimum + 32 * np.finfo(float).eps) / constant
                 return coef
 
             # SLSQP accepts an infeasible start. Use the corrected-LLS seed
@@ -282,20 +343,29 @@ def _enforce_nonnegative(basis, measurements, sigma, initial, fitted,
                     # Interior-point slack variables make dense QR expensive
                     # with many active inequalities. Sparse factorization
                     # preserves the objective and constraints.
-                    method = 'trust-constr'
-                    options = {'maxiter':1000, 'gtol':1e-9, 'xtol':1e-10,
-                               'barrier_tol':1e-10, 'sparse_jacobian':True,
-                               'factorization_method':'AugmentedSystem'}
+                    method = "trust-constr"
+                    options = {
+                        "maxiter": 1000,
+                        "gtol": 1e-9,
+                        "xtol": 1e-10,
+                        "barrier_tol": 1e-10,
+                        "sparse_jacobian": True,
+                        "factorization_method": "AugmentedSystem",
+                    }
                 else:
-                    method = 'SLSQP'
-                    options = {'maxiter':500, 'ftol':1e-11*objective_scale}
+                    method = "SLSQP"
+                    options = {"maxiter": 500, "ftol": 1e-11 * objective_scale}
                 if max_iter is not None:
-                    options['maxiter'] = min(options['maxiter'], max_iter-iterations)
-                fit = minimize(objective if restarted_zero else scaled_objective,
-                               current, jac=True, method=method,
-                               constraints=[LinearConstraint(grid[active], 0, np.inf)],
-                               options=options)
-                iterations += max(1, int(getattr(fit, 'nit', 1)))
+                    options["maxiter"] = min(options["maxiter"], max_iter - iterations)
+                fit = minimize(
+                    objective if restarted_zero else scaled_objective,
+                    current,
+                    jac=True,
+                    method=method,
+                    constraints=[LinearConstraint(grid[active], 0, np.inf)],
+                    options=options,
+                )
+                iterations += max(1, int(getattr(fit, "nit", 1)))
                 if not np.all(np.isfinite(fit.x)):
                     break
                 signal = grid @ fit.x
@@ -305,9 +375,12 @@ def _enforce_nonnegative(basis, measurements, sigma, initial, fitted,
                 if np.isfinite(cost) and cost < best_cost:
                     best, best_cost = candidate, cost
                 if fit.success and minimum >= -1e-10:
-                    if (noise > 0 and (best[0]*constant < 1e-8
-                                      or abs(fit.x[0]*constant) < 1e-8)
-                            and np.any(corrected_initial) and not restarted_zero):
+                    if (
+                        noise > 0
+                        and (best[0] * constant < 1e-8 or abs(fit.x[0] * constant) < 1e-8)
+                        and np.any(corrected_initial)
+                        and not restarted_zero
+                    ):
                         # mu'(0)=0 makes the all-zero signal a stationary point
                         # even when it is not a minimum. Retry from the same
                         # corrected-LLS coefficients with a trust-region solve.
@@ -330,17 +403,23 @@ def _enforce_nonnegative(basis, measurements, sigma, initial, fitted,
             early_stopped += limit_reached
             unfinished += not converged and not limit_reached
             if diagnostics is not None:
-                diagnostics['constrained_iterations'][voxel] = iterations
-                diagnostics['early_stopped'][voxel] = limit_reached
-                diagnostics['nonconverged'][voxel] = not converged
+                diagnostics["constrained_iterations"][voxel] = iterations
+                diagnostics["early_stopped"][voxel] = limit_reached
+                diagnostics["nonconverged"][voxel] = not converged
     if early_stopped:
-        warnings.warn(f'Rician SH constrained iteration limit reached in {early_stopped} voxel(s) '
-                      'in this shell; returning the best grid-feasible coefficients.',
-                      RuntimeWarning, stacklevel=2)
+        warnings.warn(
+            f"Rician SH constrained iteration limit reached in {early_stopped} voxel(s) "
+            "in this shell; returning the best grid-feasible coefficients.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     if unfinished:
-        warnings.warn(f'Nonnegative Rician SH fit did not converge in {unfinished} voxel(s) '
-                      'in this shell; returning the best grid-feasible coefficients.',
-                      RuntimeWarning, stacklevel=2)
+        warnings.warn(
+            f"Nonnegative Rician SH fit did not converge in {unfinished} voxel(s) "
+            "in this shell; returning the best grid-feasible coefficients.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     return fitted
 
 
@@ -360,7 +439,7 @@ def _fit_batch(basis, measurements, sigma, initial, max_iter=200):
     def pieces(x, ids):
         mean, derivative = rician_mean_and_derivative(x @ basis.T, sigma[ids])
         residual = mean - measurements[ids]
-        cost = np.einsum('vi,vi->v', residual, residual) / 2
+        cost = np.einsum("vi,vi->v", residual, residual) / 2
         return residual, derivative, cost
 
     for _ in range(max_iter):
@@ -370,15 +449,14 @@ def _fit_batch(basis, measurements, sigma, initial, max_iter=200):
         x = coefficients[ids]
         residual, derivative, cost = pieces(x, ids)
         jacobian = derivative[:, :, None] * basis[None, :, :]
-        jtj = np.einsum('vki,vkj->vij', jacobian, jacobian)
-        jtr = np.einsum('vki,vk->vi', jacobian, residual)
-        diagonal = np.maximum(np.einsum('vii->vi', jtj), np.finfo(float).eps)
+        jtj = np.einsum("vki,vkj->vij", jacobian, jacobian)
+        jtr = np.einsum("vki,vk->vi", jacobian, residual)
+        diagonal = np.maximum(np.einsum("vii->vi", jtj), np.finfo(float).eps)
         system = jtj + damping[ids, None, None] * diagonal[:, :, None] * eye
         try:
             step = np.linalg.solve(system, -jtr[:, :, None])[:, :, 0]
         except np.linalg.LinAlgError:
-            step = np.stack([np.linalg.lstsq(a, -b, rcond=None)[0]
-                             for a, b in zip(system, jtr)])
+            step = np.stack([np.linalg.lstsq(a, -b, rcond=None)[0] for a, b in zip(system, jtr)])
         candidate = x + step
         _, _, new_cost = pieces(candidate, ids)
         new_cost = np.where(np.isfinite(new_cost), new_cost, np.inf)
@@ -390,12 +468,14 @@ def _fit_batch(basis, measurements, sigma, initial, max_iter=200):
         tiny_cost = np.abs(cost - new_cost) <= 1e-12 * np.maximum(cost, 1e-30)
         # Rejected steps must not stop a fit while it is searching for damping.
         converged = (improved & (tiny_step | tiny_cost)) | (
-            ~improved & tiny_step & (damping[ids] >= 1e9))
+            ~improved & tiny_step & (damping[ids] >= 1e9)
+        )
         stall[ids] = np.where(converged, stall[ids] + 1, 0)
         active[ids[stall[ids] >= 2]] = False
     # Difficult low-SNR voxels can need more steps than a shared batch. Finish
     # just those voxels with SciPy's independently controlled trust region.
     for voxel in np.flatnonzero(active):
+
         def residual(x):
             return rician_mean_and_derivative(basis @ x, sigma[voxel, 0])[0] - measurements[voxel]
 
@@ -403,9 +483,16 @@ def _fit_batch(basis, measurements, sigma, initial, max_iter=200):
             derivative = rician_mean_and_derivative(basis @ x, sigma[voxel, 0])[1]
             return derivative[:, None] * basis
 
-        fit = least_squares(residual, coefficients[voxel], jac=jacobian,
-                            method='lm' if basis.shape[0] >= ncoeff else 'trf',
-                            max_nfev=2000, ftol=1e-10, xtol=1e-10, gtol=1e-10)
+        fit = least_squares(
+            residual,
+            coefficients[voxel],
+            jac=jacobian,
+            method="lm" if basis.shape[0] >= ncoeff else "trf",
+            max_nfev=2000,
+            ftol=1e-10,
+            xtol=1e-10,
+            gtol=1e-10,
+        )
         previous = residual(coefficients[voxel])
         if np.isfinite(fit.cost) and fit.cost <= previous @ previous / 2:
             coefficients[voxel] = fit.x
