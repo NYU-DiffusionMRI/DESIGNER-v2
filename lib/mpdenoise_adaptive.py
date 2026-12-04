@@ -49,12 +49,11 @@ using random matrix theory Magn. Res. Med., 2016, early view, doi:
 10.1002/mrm.26059
 """
 
-import os, sys
-import numpy as np
-import multiprocessing
-from joblib import Parallel, delayed
-import scipy.linalg
 import warnings
+
+import numpy as np
+import scipy.linalg
+from joblib import Parallel, delayed
 
 try:
     from threadpoolctl import threadpool_limits

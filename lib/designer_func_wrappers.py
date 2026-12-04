@@ -17,17 +17,18 @@ run_rice_bias_correct:
 run_normalization:
 """
 
-import time
 import shutil
+import time
 from pathlib import Path
+
 from lib.utils import (
-    run_fsl_eddy,
-    resolve_eddy_executable,
-    run_topup_and_prepare_for_eddy,
-    write_rpe_all_pe_scheme,
     compute_jacobian_weight_for_rpe_all,
     force_remove,
+    resolve_eddy_executable,
+    run_fsl_eddy,
     run_skullstrip,
+    run_topup_and_prepare_for_eddy,
+    write_rpe_all_pe_scheme,
 )
 
 
@@ -36,9 +37,9 @@ def run_mppca(args_extent, args_phase, args_shrinkage, args_algorithm, dwi_metad
     wrapper for complex or magnitude, adatpive or local mppca
 
     """
-    from mrtrix3 import run, app
-    from ants import image_read, image_write, from_numpy
     import numpy as np
+    from ants import from_numpy, image_read, image_write
+    from mrtrix3 import app, run
 
     if app.ARGS.adaptive_patch:
         import lib.mpdenoise_adaptive as mp
@@ -167,10 +168,10 @@ def run_patch2self():
     """
     wrapper for patch2self
     """
-    from mrtrix3 import run, app
-    from dipy.denoise.patch2self import patch2self
-    from ants import image_read, image_write, from_numpy
     import numpy as np
+    from ants import from_numpy, image_read, image_write
+    from dipy.denoise.patch2self import patch2self
+    from mrtrix3 import run
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
@@ -214,11 +215,11 @@ def run_degibbs(pf, pe_dir, orig_stride):
     wrapper for rpg degibbs
     """
 
-    import lib.rpg as rpg
-    from mrtrix3 import run, app, MRtrixError, image
-    from ants import image_read, image_write, from_numpy
-    import os
     import numpy as np
+    from ants import from_numpy, image_read, image_write
+    from mrtrix3 import app, run
+
+    import lib.rpg as rpg
 
     # rpg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'rpg_cpp')
 
@@ -303,11 +304,14 @@ def run_degibbs_flexible(input_file, pf, pe_dir, orig_stride, output_prefix="wor
     wrapper for rpg degibbs flexible for running other files besides main dMRI image
     """
 
-    import lib.rpg as rpg
-    from mrtrix3 import run, app
-    from ants import image_read, image_write, from_numpy
-    import os, time, shutil
+    import shutil
+    import time
+
     import numpy as np
+    from ants import from_numpy, image_read, image_write
+    from mrtrix3 import app, run
+
+    import lib.rpg as rpg
 
     # make optional if file name is the b0_pair_topup.nii -- dont need this
     if ".mif" in input_file:
@@ -394,8 +398,8 @@ def run_degibbs_flexible(input_file, pf, pe_dir, orig_stride, output_prefix="wor
 
 
 def group_alignment(group_list):
-    from mrtrix3 import app, run, path, image, fsl, MRtrixError
     import numpy as np
+    from mrtrix3 import app, fsl, run
 
     fsl_suffix = fsl.suffix()
 
@@ -493,9 +497,8 @@ def group_alignment(group_list):
 
 
 def convert_ants_xform(mat, i):
-    import scipy.io as sio
     import numpy as np
-    from mrtrix3 import app, run, path, image, fsl, MRtrixError
+    import scipy.io as sio
 
     ants_dict = sio.loadmat(mat)
     lps2ras = np.diag([-1, -1, 1])
@@ -514,8 +517,8 @@ def convert_ants_xform(mat, i):
 
 def pre_eddy_ants_moco(dwi_metadata):
     import ants
-    from mrtrix3 import app, run, path, image, fsl, MRtrixError
     import numpy as np
+    from mrtrix3 import run
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
@@ -581,7 +584,7 @@ def pre_eddy_ants_moco(dwi_metadata):
 
 
 def run_pre_align(dwi_metadata):
-    from mrtrix3 import app, run, path, image, fsl, MRtrixError
+    from mrtrix3 import run
 
     if len(dwi_metadata["dwi_list"]) == 1:
         print("Warning -pre_align option was used but only 1 input series was provided")
@@ -599,7 +602,6 @@ def run_pre_align(dwi_metadata):
 
 
 def run_ants_moco(dwi_metadata):
-    from mrtrix3 import app, run, path, image, fsl, MRtrixError
 
     pre_eddy_ants_moco(dwi_metadata)
 
@@ -614,7 +616,8 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
             dwi_post_eddy, its .eddy_displacement_fields.*, and bvals)
         dwi_metadata: DESIGNER's input metadata dict (used for 'stride')
     """
-    from mrtrix3 import run, image
+    from mrtrix3 import image, run
+
     from lib.gnc import finalize_single_interpolation
 
     run.command("mrconvert -force dwiec.mif dwiec_gnc_doubleinterp.mif")
@@ -627,15 +630,17 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
 
 
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
-    from mrtrix3 import app, run, path, image, fsl, MRtrixError
-    from lib.designer_input_utils import splitext_
-    from lib.utils import get_bids_total_readout_time
-    import numpy as np
+    import glob
     import json
     import os
-    import glob
     import warnings
+
+    import numpy as np
     from colorama import Fore
+    from mrtrix3 import MRtrixError, app, fsl, image, path, run
+
+    from lib.designer_input_utils import splitext_
+    from lib.utils import get_bids_total_readout_time
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
@@ -1425,7 +1430,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
             fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
             run_fsl_eddy(
-                f"working.mif",
+                "working.mif",
                 "dwiec.mif",
                 brain_mask,
                 eddy_proc_dir,
@@ -1456,7 +1461,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
             fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
             run_fsl_eddy(
-                f"working.mif",
+                "working.mif",
                 "dwiec.mif",
                 b0_brain_mask,
                 eddy_proc_dir,
@@ -1693,7 +1698,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             # Call eddy (PE info now in dwipe_rpe.mif header)
             fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
             run_fsl_eddy(
-                f"dwipe_rpe.mif",
+                "dwipe_rpe.mif",
                 "dwiec.mif",
                 brain_mask,
                 eddy_proc_dir,
@@ -1793,7 +1798,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
             fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
             run_fsl_eddy(
-                f"working.mif",
+                "working.mif",
                 "dwiec.mif",
                 brain_mask,
                 eddy_proc_dir,
@@ -1890,7 +1895,10 @@ def run_b1correct(dwi_metadata):
 
 
 def create_brainmask(fsl_suffix, dwi_metadata, skullstrip_backend):
-    import os, gzip, shutil
+    import gzip
+    import os
+    import shutil
+
     from mrtrix3 import run
 
     print("...Computing brain mask...")
@@ -1915,7 +1923,7 @@ def create_brainmask(fsl_suffix, dwi_metadata, skullstrip_backend):
 
 
 def run_rice_bias_correct(dwi_metadata):
-    from mrtrix3 import run, app
+    from mrtrix3 import app, run
 
     print("...Rician Bias correction...")
 

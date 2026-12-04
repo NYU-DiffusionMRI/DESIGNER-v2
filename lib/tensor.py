@@ -1,16 +1,15 @@
-from joblib import Parallel, delayed
-import numpy as np
-from tqdm import tqdm
-from lib.mpunits import vectorize
 import os
+import warnings
 
 import cvxpy as cp
-import scipy.linalg as scl
+import numpy as np
 import scipy.io as sio
-from scipy.ndimage import zoom, gaussian_filter
+import scipy.linalg as scl
+from joblib import Parallel, delayed
+from scipy.ndimage import gaussian_filter, zoom
+from tqdm import tqdm
 
-import multiprocessing
-import warnings
+from lib.mpunits import vectorize
 
 
 class TensorFitting(object):

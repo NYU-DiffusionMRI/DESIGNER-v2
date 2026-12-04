@@ -4,11 +4,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tests.e2e_runners import E2ERunner, StatsComputer
 from tests.e2e_runner_factory import prepare_meso_degibbs_e2e_runner
-from tests.types import DWIStage, DiffusionModelType, StatsDict, ToleranceProfile
+from tests.e2e_runners import E2ERunner, StatsComputer
+from tests.types import DiffusionModelType, DWIStage, StatsDict, ToleranceProfile
 from tests.utils import assert_stats
-
 
 ground_truth = json.load(open("tests/benchmark/D3_meso_degibbs.json"))
 

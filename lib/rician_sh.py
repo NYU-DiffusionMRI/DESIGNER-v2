@@ -8,9 +8,9 @@ or select constrained linear least squares on clipped-corrected magnitudes.
 import warnings
 
 import numpy as np
-from scipy.special import i0e, i1e
 from scipy.linalg import lstsq
-from scipy.optimize import least_squares, minimize, LinearConstraint
+from scipy.optimize import LinearConstraint, least_squares, minimize
+from scipy.special import i0e, i1e
 
 
 def diagnostics_to_images(diagnostics, mask):

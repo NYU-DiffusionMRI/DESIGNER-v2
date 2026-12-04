@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-import os
-import logging
 import json
-import numpy as np
-from logging import StreamHandler, FileHandler
+import logging
+import os
+from logging import FileHandler, StreamHandler
 
+import numpy as np
+from mrtrix3 import path, run
+
+from lib.designer_fit_wrappers import (
+    akc_out,
+    db0restore_slope,
+    refit_or_smooth,
+    replace_outlier_tensors,
+    save_params,
+)
 from lib.designer_input_utils import (
-    get_input_info,
     convert_input_data,
     create_shell_table,
-    assert_inputs,
-)
-from lib.designer_fit_wrappers import (
-    refit_or_smooth,
-    save_params,
-    db0restore_slope,
-    akc_out,
-    replace_outlier_tensors,
+    get_input_info,
 )
 from lib.io import load_mrtrix
-from mrtrix3 import run, path
 
 # List of keys to exclude from logs
 EXCLUDED_KEYS = {
@@ -223,7 +223,6 @@ def shell_counts(b):
 
 
 def usage(cmdline):  # pylint: disable=unused-variable
-    from mrtrix3 import app  # pylint: disable=no-name-in-module, import-outside-toplevel
 
     cmdline.set_copyright("""Copyright (c) 2016 New York University.\n\n
                     
@@ -571,10 +570,11 @@ def _save_tensor_rician_diagnostics(fitter, mask, reference, outdir, model, fit_
 
 
 def execute():  # pylint: disable=unused-variable
-    from mrtrix3 import app, path, run, MRtrixError  # pylint: disable=no-name-in-module, import-outside-toplevel
-    import lib.tensor as tensor
     import numpy as np
     import pandas as pd
+    from mrtrix3 import MRtrixError, app, path, run  # pylint: disable=no-name-in-module, import-outside-toplevel
+
+    import lib.tensor as tensor
     from lib.mpunits import vectorize
 
     if app.ARGS.SH and app.ARGS.SMI:
@@ -980,7 +980,7 @@ def execute():  # pylint: disable=unused-variable
 
             if len(set(np.round(bval_dki, 2))) <= 2:
                 logger.warning(
-                    f"Fewer than 2 nonzero shells found for DKI fitting. Skipping DKI/WDKI.",
+                    "Fewer than 2 nonzero shells found for DKI fitting. Skipping DKI/WDKI.",
                     extra={"bval_dki": bval_dki.tolist()},
                 )
                 app.ARGS.DKI = False
@@ -1037,8 +1037,9 @@ def execute():  # pylint: disable=unused-variable
 
         # =======================================tmi d-b0restore======================================
         if app.ARGS.db0restore:
-            from lib.mpunits import vectorize
             import scipy.io as sio
+
+            from lib.mpunits import vectorize
 
             # DETECTING OUTLIERS
             logger.info("Starting AKC outlier detection...")
@@ -1380,8 +1381,9 @@ def execute():  # pylint: disable=unused-variable
         # =======================================tmi d-b0restore======================================
 
         if app.ARGS.akc_outliers:
-            from lib.mpunits import vectorize
             import scipy.io as sio
+
+            from lib.mpunits import vectorize
 
             logger.info("Starting AKC outlier detection...")
             dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1721,8 +1723,9 @@ def execute():  # pylint: disable=unused-variable
 
                 # =======================================tmi db0restore======================================
                 if app.ARGS.db0restore:
-                    from lib.mpunits import vectorize
                     import scipy.io as sio
+
+                    from lib.mpunits import vectorize
 
                     # DETECTING OUTLIERS
                     logger.info("Starting AKC outlier detection...")
@@ -2025,8 +2028,9 @@ def execute():  # pylint: disable=unused-variable
                 # =======================================tmi d-b0restore======================================
 
             if app.ARGS.akc_outliers:
-                from lib.mpunits import vectorize
                 import scipy.io as sio
+
+                from lib.mpunits import vectorize
 
                 logger.info(f"Starting AKC outlier detection for TE={te}...")
                 dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -2322,10 +2326,12 @@ def execute():  # pylint: disable=unused-variable
         )
 
     if app.ARGS.SMI:
-        from lib.smi import SMI
         import warnings
+
         import scipy.io as sio
         from mrtrix3 import path
+
+        from lib.smi import SMI
 
         warnings.simplefilter("always", UserWarning)
 
@@ -2334,7 +2340,7 @@ def execute():  # pylint: disable=unused-variable
         ndir = np.shape(np.unique(bvec_temp, axis=1))[1]
 
         if len(set(np.round(bval, 2))) <= 2:
-            logger.warning(f"Fewer than 2 nonzero shells found for SMI fitting. Skipping SMI.")
+            logger.warning("Fewer than 2 nonzero shells found for SMI fitting. Skipping SMI.")
             app.ARGS.SMI = False
         elif ndir < 21:
             logger.warning(

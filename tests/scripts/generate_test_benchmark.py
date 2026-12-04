@@ -6,16 +6,16 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
-from tests.e2e_runners import E2ERunner, StatsComputer
 from tests.e2e_runner_factory import (
-    prepare_meso_nonsquare_e2e_runner,
-    prepare_meso_eddy_e2e_runner,
     prepare_complex_data_e2e_runner,
     prepare_heal_coronal_e2e_runner,
-    prepare_meso_degibbs_e2e_runner,
     prepare_high_resolution_e2e_runner,
+    prepare_meso_degibbs_e2e_runner,
+    prepare_meso_eddy_e2e_runner,
+    prepare_meso_nonsquare_e2e_runner,
 )
-from tests.types import DWIStage, DiffusionModelType
+from tests.e2e_runners import E2ERunner, StatsComputer
+from tests.types import DiffusionModelType, DWIStage
 
 
 # No need of MESO non-square without BIDS benchmark since it is the same as the one with BIDS.
@@ -231,7 +231,7 @@ def parse_args() -> argparse.Namespace:
         "--cores",
         type=int,
         default=multiprocessing.cpu_count() // 2,
-        help=f"Number of CPU cores to use (default: half of available cores)",
+        help="Number of CPU cores to use (default: half of available cores)",
     )
     return parser.parse_args()
 
@@ -274,7 +274,7 @@ def main():
 
     print(f"🚀 Running {len(benchmarks)} benchmark(s)...")
     print(f"📁 Output directory: {output_dir}")
-    print(f"📊 Selected benchmarks:")
+    print("📊 Selected benchmarks:")
     for benchmark_id in selected_benchmarks:
         _, _, description = available_benchmarks[benchmark_id]
         print(f"   • {benchmark_id}: {description}")

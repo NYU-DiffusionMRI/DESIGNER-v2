@@ -8,7 +8,6 @@ from scipy.io import loadmat
 
 from lib.smi import SMI
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 

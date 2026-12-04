@@ -1,6 +1,5 @@
-from typing import Literal, List, TypedDict, get_args, NotRequired
 from pathlib import Path
-
+from typing import List, Literal, NotRequired, TypedDict, get_args
 
 DWIStage = Literal["denoising", "degibbs", "topup", "eddy", "b1correct", "designer"]
 DiffusionModelType = Literal["smi", "dti", "dki", "wdki"]

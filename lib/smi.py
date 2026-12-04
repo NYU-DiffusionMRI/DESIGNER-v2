@@ -2,22 +2,20 @@
 SMI: Standard Model Imaging class
 """
 
+import itertools
+import multiprocessing as _multiprocessing
 import os
 import sys
-from math import comb
-import numpy as np
-import itertools
-
-import scipy.ndimage as snd
-import scipy.cluster.hierarchy as sch
-import scipy.special as scp
-import scipy.linalg as scl
-import scipy.io as sio
-import scipy.optimize as sco
-
 import warnings
-import multiprocessing as _multiprocessing
 from contextlib import contextmanager
+
+import numpy as np
+import scipy.cluster.hierarchy as sch
+import scipy.io as sio
+import scipy.linalg as scl
+import scipy.ndimage as snd
+import scipy.optimize as sco
+import scipy.special as scp
 
 # --- BLAS thread sizing for one heavy op (shared-toolbox safe) -------------------------------
 # Some callers pin BLAS to a single core globally (e.g. OMP_NUM_THREADS=1 for a fork pool). The
@@ -609,10 +607,10 @@ class SMI(object):
 
         if self.corrected_sh:
             from lib.rician_sh import (
-                fit_rician_sh,
-                nonnegative_directions,
                 clipped_magnitude,
+                fit_rician_sh,
                 invert_rician_mean,
+                nonnegative_directions,
             )
 
             if sigma is None:

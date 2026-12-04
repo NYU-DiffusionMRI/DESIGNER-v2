@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 from scipy.linalg import lstsq
-from scipy.optimize import minimize, LinearConstraint
+from scipy.optimize import LinearConstraint, minimize
 
 from lib.rician_sh import fit_rician_sh, nonnegative_directions
 from lib.smi import SMI

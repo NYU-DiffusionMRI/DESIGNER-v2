@@ -1,17 +1,17 @@
 from pathlib import Path
-from typing import Union, Optional, Union
+from typing import Optional, Union
 
-import numpy as np
 import nibabel as nib
+import numpy as np
 from nibabel.nifti1 import Nifti1Image
 
 from tests.types import (
-    StatsDict,
-    DWIStage,
     DiffusionModelType,
-    is_valid_dwi_stage,
-    is_valid_diffusion_model_type,
+    DWIStage,
+    StatsDict,
     ToleranceProfile,
+    is_valid_diffusion_model_type,
+    is_valid_dwi_stage,
 )
 
 
@@ -37,26 +37,26 @@ def assert_stats(
     if is_valid_dwi_stage(context):
 
         def _assert_mean(roi, actual, expected):
-            default_key = f"b0_mean_rtol"
+            default_key = "b0_mean_rtol"
             key = f"b0_{roi}_mean_rtol"
             rtol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, rtol=rtol)
 
         def _assert_std(roi, actual, expected):
-            default_key = f"b0_std_rtol"
+            default_key = "b0_std_rtol"
             key = f"b0_{roi}_std_rtol"
             rtol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, rtol=rtol)
     elif is_valid_diffusion_model_type(context):
 
         def _assert_mean(roi, actual, expected):
-            default_key = f"fa_mean_atol"
+            default_key = "fa_mean_atol"
             key = f"fa_{roi}_mean_atol"
             atol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, atol=atol)
 
         def _assert_std(roi, actual, expected):
-            default_key = f"fa_std_atol"
+            default_key = "fa_std_atol"
             key = f"fa_{roi}_std_atol"
             atol = tol_profile.get(key, tol_profile[default_key])
             assert np.isclose(actual, expected, atol=atol)

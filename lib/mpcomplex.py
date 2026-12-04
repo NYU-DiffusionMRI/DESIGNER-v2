@@ -50,9 +50,10 @@ using random matrix theory Magn. Res. Med., 2016, early view, doi:
 """
 
 import gc
+
 import numpy as np
-from scipy.linalg import svd
 from numpy_groupies.aggregate_numba import aggregate
+from scipy.linalg import svd
 
 try:
     from threadpoolctl import threadpool_limits
@@ -291,8 +292,9 @@ class MP(object):
         return rec_img
 
     def process(self):
-        from joblib import Parallel, delayed
         import warnings
+
+        from joblib import Parallel, delayed
 
         warnings.filterwarnings("ignore")
 
@@ -447,6 +449,7 @@ def main():
 
     """
     import sys
+
     import ants
 
     args = getargs(sys.argv[1:])

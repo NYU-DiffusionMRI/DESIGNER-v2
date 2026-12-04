@@ -1,15 +1,15 @@
-from pathlib import Path
+import json
 import shutil
 import subprocess
 from functools import reduce
-import json
-from typing import List, Tuple, Optional, Dict
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from nibabel.nifti1 import Nifti1Image
 from nipreps.synthstrip.wrappers.nipype import SynthStrip
 
-from tests.types import DWIStage, DiffusionModelType, DWIImagePath, StatsDict
+from tests.types import DiffusionModelType, DWIImagePath, DWIStage, StatsDict
 from tests.utils import compute_roi_mean_and_std, create_binary_mask_from_fa, extract_mean_b0
 
 

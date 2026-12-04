@@ -5,8 +5,8 @@ import pytest
 from scipy.optimize import least_squares
 from scipy.special import hyp1f1
 
+from lib.rician_tensor import _factor, _fit_voxel, fit_rician_tensor, tensor_design
 from lib.tensor import TensorFitting
-from lib.rician_tensor import fit_rician_tensor, tensor_design, _factor, _fit_voxel
 from tests.test_rician_sh import protocol
 
 

@@ -1,8 +1,9 @@
-import json
-import numpy as np
 import argparse
-from typing import Any, List, Dict
+import json
 from dataclasses import dataclass, field
+from typing import Any, List
+
+import numpy as np
 
 
 @dataclass

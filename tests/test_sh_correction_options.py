@@ -10,7 +10,7 @@ from scipy.special import hyp1f1
 from lib.rician_sh import invert_rician_mean, nonnegative_directions
 from lib.sh import fit_rotational_invariants
 from lib.smi import SMI
-from tests.test_tmi_rician_sh import inputs, run_cli
+from tests.test_tmi_rician_sh import run_cli
 
 
 @pytest.mark.parametrize("scale", [1e-6, 1.0, 1e6])

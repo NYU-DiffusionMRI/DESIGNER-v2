@@ -1,13 +1,14 @@
 """Installed tmi entry point: expected-mean tensors and option interactions."""
 
 import json
+
 import nibabel as nib
 import numpy as np
 import pytest
 from scipy.special import hyp1f1
+
 from tests.test_rician_sh import protocol
-from tests.test_tmi_rician_sh import inputs, run_cli
-from tests.test_tmi_rician_clip import compare_maps
+from tests.test_tmi_rician_sh import run_cli
 
 
 @pytest.mark.parametrize("multi_te,gnc", [(False, False), (True, False), (False, True)])
@@ -92,6 +93,7 @@ def test_renamed_flag_has_no_legacy_tensor_clipping_behavior(inputs):
 def test_nonconvergence_is_saved_and_warned_without_aborting(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import Mock
+
     from designer2 import tmi
 
     info = {
@@ -126,8 +128,8 @@ def test_nonconvergence_is_saved_and_warned_without_aborting(tmp_path, monkeypat
 
 
 def test_cli_preserves_signed_denoised_observations(inputs):
-    from lib.tensor import TensorFitting
     from lib.sh import fit_rotational_invariants
+    from lib.tensor import TensorFitting
 
     image = nib.load(inputs / "dwi.nii")
     data = image.get_fdata().copy()

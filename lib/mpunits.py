@@ -1,9 +1,4 @@
-from re import L
 import numpy as np
-import os
-from scipy.linalg import svd
-from numpy_groupies import aggregate
-from skimage.util.shape import view_as_windows
 
 
 def vectorize(image, mask):

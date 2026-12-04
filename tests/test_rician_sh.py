@@ -2,11 +2,11 @@
 
 import numpy as np
 import pytest
-from scipy.optimize import least_squares
 from scipy.linalg import lstsq
+from scipy.optimize import least_squares
 from scipy.stats import rice
 
-from lib.rician_sh import fit_rician_sh, rician_mean_and_derivative, nonnegative_directions
+from lib.rician_sh import fit_rician_sh, nonnegative_directions, rician_mean_and_derivative
 from lib.smi import SMI
 
 
@@ -85,8 +85,9 @@ def test_known_expectation_recovery_and_zero_noise():
 
 
 def test_all_nonlinear_seeds_use_clipped_corrected_lls_with_raw_objective(monkeypatch):
-    import lib.rician_sh as module
     from types import SimpleNamespace
+
+    import lib.rician_sh as module
 
     basis = np.array([[1.0, -1.0], [1.0, 0.0], [1.0, 1.0]])
     grid = np.array([[1.0, -2.0], [1.0, 2.0]])
@@ -333,6 +334,7 @@ def test_nonnegative_constraint_does_not_change_feasible_fit():
 
 def test_nonnegative_failed_solver_returns_feasible_result_with_warning(monkeypatch):
     from types import SimpleNamespace
+
     import lib.rician_sh as module
 
     basis = np.array([[1.0, -1.0], [1.0, 0.0], [1.0, 1.0]])
@@ -351,6 +353,7 @@ def test_nonnegative_failed_solver_returns_feasible_result_with_warning(monkeypa
 
 def test_constrained_iteration_budget_is_cumulative_and_returns_feasible_best(monkeypatch):
     from types import SimpleNamespace
+
     import lib.rician_sh as module
 
     basis = np.array([[1.0, -1.0], [1.0, 0.0], [1.0, 1.0]])
@@ -406,6 +409,7 @@ def test_smi_uses_nonnegative_signal_constraints_in_forward_projection():
 @pytest.mark.parametrize("amplitude", [0.4, 2.0])
 def test_nonnegative_fit_restarts_spurious_zero_stationary_point(monkeypatch, amplitude):
     from types import SimpleNamespace
+
     import lib.rician_sh as module
 
     original = module.minimize

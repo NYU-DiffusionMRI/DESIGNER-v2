@@ -4,7 +4,6 @@ from typing import List
 from tests.e2e_runners import E2ERunner
 from tests.types import DiffusionModelType
 
-
 # BELOW ARE FACTORY FUNCTIONS FOR E2E RUNNERS
 
 

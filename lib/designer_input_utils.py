@@ -29,7 +29,8 @@ def get_input_info(input, fslbval, fslbvec, bids):
     """
 
     import os
-    from mrtrix3 import image, MRtrixError, app
+
+    from mrtrix3 import MRtrixError, app, image
 
     # split input datasets that are separated by commas
     UserCpath = input.rsplit(",")
@@ -143,7 +144,7 @@ def convert_pe_dir_to_ijk(args_pe_dir):
         "SI",
     ]
 
-    if not args_pe_dir in avail_pe_dirs:
+    if args_pe_dir not in avail_pe_dirs:
         raise MRtrixError("unsupported PE direction - choose one of (1,i,LR,-1,i-, etc...")
 
     if args_pe_dir == "1":
@@ -195,8 +196,9 @@ def assert_inputs(dwi_metadata, args_pe_dir, args_pf):
     """
 
     import json
-    from mrtrix3 import app, MRtrixError
+
     import numpy as np
+    from mrtrix3 import MRtrixError, app
 
     bidslist = dwi_metadata["bidslist"]
     # if bids files are provided, check that the user inputs match the bids files
@@ -316,13 +318,15 @@ def convert_input_data(dwi_metadata):
     concatenates all inputs along 4th dimension
 
     """
-    from mrtrix3 import run, image, MRtrixError, app
-    import numpy as np
-    import os
-    import warnings
     import inspect
     import json
+    import os
+    import warnings
+
+    import numpy as np
     from colorama import Fore
+    from mrtrix3 import MRtrixError, app, image, run
+
     from lib.utils import get_bids_total_readout_time
 
     caller = os.path.basename(inspect.stack()[-1].filename)

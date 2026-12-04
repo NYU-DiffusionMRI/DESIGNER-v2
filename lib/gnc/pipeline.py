@@ -32,7 +32,7 @@ def apply_warp_to_series(
         output_path: Path to write the warped series to
         split_prefix: Basename prefix for the per-volume scratch files
     """
-    from mrtrix3 import run, image
+    from mrtrix3 import image, run
 
     n_volumes = (
         int(image.Header(input_path).size()[3]) if len(image.Header(input_path).size()) == 4 else 1

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 
-from lib.designer_input_utils import *
 from lib.designer_func_wrappers import *
+from lib.designer_input_utils import *
 from lib.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 
 
 def usage(cmdline):  # pylint: disable=unused-variable
-    from mrtrix3 import app  # pylint: disable=no-name-in-module, import-outside-toplevel
 
     cmdline.set_copyright("""Copyright (c) 2016 New York University.\n\n
                     
@@ -325,13 +324,13 @@ def usage(cmdline):  # pylint: disable=unused-variable
 
 
 def execute():  # pylint: disable=unused-variable
-    from mrtrix3 import app, fsl, run, path, MRtrixError  # pylint: disable=no-name-in-module, import-outside-toplevel
-    import pandas as pd
-    import numpy as np
     import os
     import random
-
     from pathlib import Path
+
+    import numpy as np
+    import pandas as pd
+    from mrtrix3 import MRtrixError, app, fsl, run  # pylint: disable=no-name-in-module, import-outside-toplevel
 
     if app.ARGS.set_seed:
         seed = 42

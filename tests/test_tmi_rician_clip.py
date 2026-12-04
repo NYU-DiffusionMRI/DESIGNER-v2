@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from tests.test_rician_sh import protocol
-from tests.test_tmi_rician_sh import inputs, run_cli
+from tests.test_tmi_rician_sh import run_cli
 
 
 def compare_maps(first, second, names=None):

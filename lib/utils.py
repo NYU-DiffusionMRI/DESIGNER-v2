@@ -4,9 +4,9 @@ import os
 import re
 import shutil
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Optional
-from collections.abc import Sequence
 
 import numpy as np
 
@@ -161,7 +161,7 @@ def compute_jacobian_weight_for_rpe_all(
         output_suffix: Suffix for output weight file (e.g., 'fwd', 'rev')
         scratch_dir: Directory for output file (default: current directory)
     """
-    from mrtrix3 import run, app
+    from mrtrix3 import app, run
 
     pe_axis = int(np.where(pe_config_row[:3] != 0)[0][0])  # 0=x,1=y,2=z
     pe_sign = float(pe_config_row[pe_axis])  # +1 or -1
@@ -266,7 +266,7 @@ def run_skullstrip(
     Returns:
         Path to the brain mask.
     """
-    from mrtrix3 import run, fsl
+    from mrtrix3 import fsl, run
 
     nifti_ext = fsl.suffix()
     mask_nii = f"{out_prefix}_mask{nifti_ext}"
@@ -295,7 +295,7 @@ def run_fsl_eddy(
     readout_time: float | Sequence[float] | None = None,
     dfields: bool = False,
 ):
-    from mrtrix3 import run, image
+    from mrtrix3 import image, run
 
     # 1. convert the nifti brainmask in a format and orientation that eddy can use
     eddy_brain_mask = scratch_dir / "eddy_mask.nii"
@@ -368,7 +368,7 @@ def run_topup_and_prepare_for_eddy(
     Returns:
         tuple of (brain_mask_path, topup_prefix) for use with run_fsl_eddy
     """
-    from mrtrix3 import run, image
+    from mrtrix3 import image, run
 
     # Set up paths based on scratch directory
     scratch_dir = Path(scratch_dir)

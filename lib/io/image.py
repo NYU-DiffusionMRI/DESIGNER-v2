@@ -4,11 +4,10 @@ Load and save images in MRtrix format.
 Copyright (c) 2017 - Daan Christiaens (daan.christiaens@gmail.com)
 """
 
-import numpy as np
-import sys
 import copy
 import gzip
 
+import numpy as np
 
 _dtdict = {
     "Int8": "|i1",
@@ -217,7 +216,7 @@ class Image(object):
         strides = [0 for l in layout]
         stride, offset = int(dtype.itemsize), 0
         for dim in sorted(range(len(layout)), key=lambda k: int(layout[k][1:])):
-            if layout[dim][0] is "-":
+            if layout[dim][0] == "-":
                 strides[dim] = -stride
                 offset += (size[dim] - 1) * stride
             else:
