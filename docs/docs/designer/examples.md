@@ -39,7 +39,7 @@ Using `.mif` format is helpful overall as gradient information is automatically 
 
 Given a partial Fourier (6/8) sampled magnitude dataset with two shells: dwi_b1000.nii and dwi_b2000.nii (along with accompanying .bvec and .bval files), acquired in the AP direction, along with a reverse phase encoding b=0 image called "rpe_b0.nii", the call to designer to perform complete preprocessing would look like:
 ```
-designer -denoise -shrinkage frob -adaptive_patch -rician \
+designer -denoise -shrinkage frob -adaptive_patch \
 -degibbs -pf 0.75 -pe_dir j- \
 -eddy -rpe_pair rpe_b0.nii \
 -normalize -mask \
@@ -113,7 +113,7 @@ dwi_out=/data/dwi_designer.nii
 
 docker run -it -v /path/to/folder/with/dataset:/data \
 nyudiffusionmri/designer2:<tag> designer \
--denoise -shrinkage frob -adaptive_patch -rician \
+-denoise -shrinkage frob -adaptive_patch \
 -degibbs \
 -eddy -rpe_pair $pa \
 -normalize -mask \
@@ -135,7 +135,7 @@ dwi_out=/mnt/dwi_designer.nii
 
 singularity run --bind /path/to/folder/with/dataset:/mnt \
 designer2_<tag>.sif designer \
--denoise -shrinkage frob -adaptive_patch -rician \
+-denoise -shrinkage frob -adaptive_patch \
 -degibbs \
 -eddy -rpe_pair $pa \
 -normalize -mask \
@@ -154,7 +154,7 @@ dwi_out=/mnt/dwi_designer.nii
 
 singularity run --nv --bind /path/to/folder/with/dataset:/mnt \
 designer2_<tag>.sif designer \
--denoise -shrinkage frob -adaptive_patch -rician \
+-denoise -shrinkage frob -adaptive_patch \
 -degibbs \
 -eddy -rpe_pair $pa \
 -normalize -mask \

@@ -100,12 +100,9 @@ The PF acquisition and zero filling induce extra ringings of interval $2\Delta y
 In addition to high noise levels inherent to MRI, noise in DICOM level MRI data (data that has gone through a standard reconstruction from k-space to image space) is no longer Gaussian in profile. Since MRI data is acquired in the frequency (k-space) domain it comes with two noise channels, a real noise channel and an imaginary noise channel. DICOM level MRI data consists of the absolute value of this complex information, which means that the Gaussian noise inherent to the raw data becomes skewed during image reconstruction. The image below shows the process of how signal and noise skew in the positive direction during reconstruction. This positive bias will also bias quantitative scalar maps.
 ![Rician bias example]({{ site.baseurl }}/assets/images/noisedists.png)
 
-Designer offers two methods for the reduction of Rician bias. The first is by including the `-phase` option along with the `-denoise` option in order to perform [complex denoising]({% link docs/designer/background.md %}#denoising-complex-data). 
+Designer reduce Rician bias by including the `-phase` option along with the `-denoise` option in order to perform [complex denoising]({% link docs/designer/background.md %}#denoising-complex-data). 
 
-The second method is through the `-rician` option which uses the method of [Koay et al.](https://www.sciencedirect.com/science/article/pii/S109078070600019X) to approximate the level of bias using $\sigma$ estimated using MPPCA. The form of this approximate bias correction is $S' = \sqrt{S^2 - \sigma^2}$. Where $S$ is the magnitude DWI signal.
-
-{: .warning }
-The `-rician` option is designed for data with SNR > 2. If your data does not meet this criteria we strongly recommend using the `-phase` option for performing noise floor corrections.
+Please refer to [TMI](https://nyu-diffusionmri.github.io/DESIGNER-v2/docs/TMI/Rician-bias/) for other Rician bias correction methods.
 
 
 ---
