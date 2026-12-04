@@ -6,6 +6,7 @@ import numpy as np
 import scipy.io as sio
 import scipy.linalg as scl
 from joblib import Parallel, delayed
+from numba import njit, prange
 from scipy.ndimage import gaussian_filter, zoom
 from tqdm import tqdm
 
@@ -1110,9 +1111,6 @@ class TensorFitting(object):
             dt_poly[6:, :] *= np.tile(D_apprSq, (15, 1))
 
         return dt_poly
-
-
-from numba import njit, prange
 
 
 @njit(parallel=True, fastmath=True)
