@@ -1195,15 +1195,6 @@ def execute():  # pylint: disable=unused-variable
             akc_mask[akc_mask_new == 1] = 1
             akc_mask = akc_mask.astype(bool)
 
-            # # print('dir shape: {}'.format(np.shape(dir)))
-            # # print('dir type: {}'.format(type(dir)))
-            # # print('bvec shape: {}'.format(np.shape(np.reshape(bvec_dki,(-1,3)))))
-            # _,akc_d_temp = dki.outlierdetection(dt_dki, mask, dir, akc_lowerlim,akc_upperlim)
-            # akc_dirs_temp=np.zeros((xx,yy,zz,np.shape(akc_d_temp)[0]))
-            # for i in range(np.shape(akc_d_temp)[0]):
-            #     akc_dirs_temp[:,:,:,i]=vectorize(akc_d_temp[i,:],mask)
-            # akc_dirs_mask[np.where(akc_dirs_mask>0) and np.where(akc_dirs_temp>1)]=0
-
             noutlier = np.sum(akc_mask)
             count = 0
             improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
