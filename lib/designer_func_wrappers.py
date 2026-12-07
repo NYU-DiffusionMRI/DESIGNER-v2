@@ -1,17 +1,4 @@
-"""
-Functions to run designer preprocessing steps
-
-Includes:
-run_denoising:
-
-run_eddy:
-
-run_b1correct:
-
-create_brainmask:
-
-run_normalization:
-"""
+"""Wrappers that run the designer preprocessing steps (denoising, degibbs, alignment, eddy, B1 correction, masking, normalization)."""
 
 import shutil
 import time

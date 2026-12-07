@@ -1,13 +1,4 @@
-"""
-Utilities for checking compatibility of inputs to designer
-
-Includes:
-splitext_: a function to split .gz compressed images
-
-get_input_info: a function to get datatype, gradient info, and image metadata for each input series
-
-convert_input_data: Merge input series and gradient info, setting up the working pipeline
-"""
+"""Input handling for designer: read series metadata, merge inputs into the working image, and build the shell table."""
 
 from pathlib import Path
 
