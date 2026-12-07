@@ -389,23 +389,6 @@ def replace_outlier_tensors(dki, dwi, dt, mask, outliers, L=None):
 # =============================================================================
 
 
-def parallel_outlier_akc(inds, akc_mask_tmp, akc_dirs, rk, md, fa):
-    """
-    Update an AKC mask value based on radial kurtosis and mean diffusivity.
-
-    `akc_dirs` and `fa` are retained in the signature for compatibility with
-    the original calling interface.
-    """
-    x, y, z = map(int, inds)
-
-    output = akc_mask_tmp[x, y, z]
-
-    if rk[x, y, z] < 0.5 and md[x, y, z] < 2:
-        output = 1
-
-    return int(output)
-
-
 def akc_out(outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3):
     """
     Update the AKC outlier mask using RK and MD thresholds.

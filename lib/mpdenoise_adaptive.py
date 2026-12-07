@@ -239,11 +239,6 @@ class MP:
         x, y, z = np.where(mask == 1)
         return x.astype(int), y.astype(int), z.astype(int)
 
-    def sampling(self, mask):
-        # outputs a grid x, y, z of which coordinates to loop over when processing
-        x, y, z = np.where(mask == 1)
-        return x.astype(int), y.astype(int), z.astype(int)
-
     def eig_shrink(self, vals, gamma):
         t = 1 + np.sqrt(gamma)
         s = np.zeros(vals.shape)

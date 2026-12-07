@@ -40,15 +40,6 @@ class TensorFitting:
 
         return np.column_stack([gp, bp])
 
-    def _vectorize_L(self, L, mask):
-        """
-        L: (X,Y,Z,3,3)
-        returns Lvox: (Nvox,3,3) in same voxel ordering as vectorize(dwi,mask)
-        """
-        L9 = L.reshape(L.shape[0], L.shape[1], L.shape[2], 9)
-        L9_ = vectorize(L9, mask)  # (9, Nvox)
-        return L9_.T.reshape(-1, 3, 3)  # (Nvox,3,3)
-
     def create_tensor_order(self, order):
         """
         Function to create a set of indices describing the order of a 6 parameter or 21 parameter diffusion tensor
@@ -124,27 +115,6 @@ class TensorFitting:
         T = np.prod(np.reshape(dir[:, wind], (-1, 15, 4)), axis=2) @ np.diag(wcnt)
         akc = T @ dt[6:]
         return akc
-
-    def fibonacci_sphere(self, samples=1, randomize=True):
-        """
-        Function to generate N "samples" evenly spaced points on a sphere
-        """
-        import random
-
-        rnd = 1
-        if randomize:
-            rnd = random.random() * samples
-        points = []
-        offset = 2 / samples
-        increment = np.pi * (3.0 - np.sqrt(5.0))
-        for i in range(samples):
-            y = ((i * offset) - 1) + (offset / 2)
-            r = np.sqrt(1 - pow(y, 2))
-            phi = ((i + rnd) % samples) * increment
-            x = np.cos(phi) * r
-            z = np.sin(phi) * r
-            points.append([x, y, z])
-        return points
 
     def radial_sampling(self, dir, n):
         """
@@ -697,12 +667,6 @@ class TensorFitting:
         low_thresh = np.percentile(dt, percentiles[0], method="median_unbiased")
         high_thresh = np.percentile(dt, percentiles[1], method="median_unbiased")
         return (dt < low_thresh) | (dt > high_thresh)
-
-    def identify_outliers_med(self, dt, threshold):
-        d = np.abs(dt - np.median(dt))
-        mdev = np.median(d)
-        s = d / mdev if mdev else np.zeros(len(d))
-        return s > threshold
 
     def compute_extended_moments(self, moments, degree):
         """

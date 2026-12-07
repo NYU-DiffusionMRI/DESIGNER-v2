@@ -107,8 +107,6 @@ def usage(cmdline):  # pylint: disable=unused-variable
         action="store_true",
         help="Perform (RPG) Gibbs artifact correction. Must include PF factor with -pf (e.g. 6/8, 7/8) and PF dimension -dim (1, 2 or 3 for i, j  or k respectively).",
     )
-    # options.add_argument('-rician', action='store_true', help='Perform Rician bias correction')
-    # options.add_argument('-noisemap', metavar=('<noise map image>'), help='Used along with Rician correction if denoising was done outside of designer')
     options.add_argument(
         "-b1correct",
         action="store_true",
@@ -427,9 +425,6 @@ def execute():  # pylint: disable=unused-variable
                 "-eddy_groups, -pre_align, or -ants_motion_correction)."
             )
 
-    # ensure inputs are reasonable for subsequent dwi processing
-    # assert_inputs(dwi_metadata, app.ARGS.pe_dir, app.ARGS.pf)
-
     # convert input data to .mif format and concatenate
     convert_input_data(dwi_metadata)
 
@@ -460,10 +455,6 @@ def execute():  # pylint: disable=unused-variable
     # patch2self can be run either in addition or alternatively to mppca
     if app.ARGS.patch2self:
         run_patch2self()
-
-    # rpg gibbs artifact correction
-    # if app.ARGS.degibbs:
-    #     run_degibbs(dwi_metadata['pf'], dwi_metadata['pe_dir'],dwi_metadata['stride'])
 
     # Always run degibbs on main input if --degibbs is set
     if getattr(app.ARGS, "degibbs", False):
@@ -514,12 +505,6 @@ def execute():  # pylint: disable=unused-variable
         if app.ARGS.b1correct:
             print("running b0 normalization because -b1correct was requested.")
         run_normalization(dwi_metadata)
-
-    # # rician bias correction
-    # if app.ARGS.phase and app.ARGS.rician:
-    #     print('phase included, skipping approximated bias correction')
-    # elif app.ARGS.rician and not app.ARGS.phase:
-    #     run_rice_bias_correct(dwi_metadata)
 
     run.command(
         "mrinfo -export_grad_fsl dwi_designer.bvec dwi_designer.bval working.mif", show=False
