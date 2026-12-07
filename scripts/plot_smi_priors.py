@@ -183,7 +183,7 @@ def plot_priors(prior_dir, output):
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prior-dir", type=Path, default=root / "constant")
+    parser.add_argument("--prior-dir", type=Path, default=root / "designer2" / "data")
     parser.add_argument(
         "--output", type=Path, default=root / "docs/assets/images/smi_gaussian_priors"
     )

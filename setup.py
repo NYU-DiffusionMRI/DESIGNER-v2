@@ -1,5 +1,3 @@
-from glob import glob
-
 from setuptools import Extension, find_packages, setup
 from setuptools.command.build_ext import build_ext
 
@@ -38,10 +36,10 @@ ext_modules = [
 ]
 
 # Package metadata and dependencies live in pyproject.toml.
-# setup.py only handles what pyproject.toml can't express: the C++ extension and data_files.
+# setup.py only handles what pyproject.toml can't express: the C++ extension and package data.
 setup(
     packages=find_packages(exclude=["tests", "tests.*"]),
-    data_files=[("constant", glob("constant/*"))],
+    package_data={"designer2.data": ["*.mat", "*.json", "README.md"]},
     include_package_data=True,
     ext_modules=ext_modules,
     cmdclass={"build_ext": CustomBuildExt},

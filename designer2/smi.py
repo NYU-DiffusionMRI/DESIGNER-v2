@@ -17,6 +17,8 @@ import scipy.ndimage as snd
 import scipy.optimize as sco
 import scipy.special as scp
 
+from designer2.data import data_path
+
 # --- BLAS thread sizing for one heavy op (shared-toolbox safe) -------------------------------
 # Some callers pin BLAS to a single core globally (e.g. OMP_NUM_THREADS=1 for a fork pool). The
 # dominant cost in standard_model_mlfit_rot_invs is a single large scl.pinv(x_train) SVD, a pure
@@ -1014,8 +1016,7 @@ class SMI:
         t2_fw = 1500
         n = 200
 
-        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        mat = sio.loadmat(os.path.join(dwd, "constant", "constant_values.mat"))
+        mat = sio.loadmat(data_path("constant_values.mat"))
 
         xx = mat["xx"]
         w = mat["w"]
@@ -1519,8 +1520,7 @@ class SMI:
         """
 
         n_odfs = plm.shape[1]
-        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        mat = sio.loadmat(os.path.join(dwd, "constant", "constant_values.mat"))
+        mat = sio.loadmat(data_path("constant_values.mat"))
         dirs = mat["dirs"]
         leb_weights = mat["leb_weights"]
 

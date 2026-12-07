@@ -1,21 +1,16 @@
 """Physical constraints of the saved priors used by the TMI CLI."""
 
-from pathlib import Path
-
 import numpy as np
 import pytest
 from scipy.io import loadmat
 
+from designer2.data import data_path
 from designer2.smi import SMI
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(params=["noFW", "wFW"])
 def prior(request):
-    return request.param, loadmat(ROOT / "constant" / f"SMI_Gaussian_{request.param}Prior.mat")[
-        "prior"
-    ]
+    return request.param, loadmat(data_path(f"SMI_Gaussian_{request.param}Prior.mat"))["prior"]
 
 
 def test_saved_prior_constraints(prior):

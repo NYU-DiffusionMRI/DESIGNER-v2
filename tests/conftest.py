@@ -1,11 +1,10 @@
-from pathlib import Path
-
 import nibabel as nib
 import numpy as np
 import pytest
 import yaml
 from scipy.io import loadmat, savemat
 
+from designer2.data import data_path
 from tests.test_rician_sh import protocol
 
 
@@ -41,7 +40,7 @@ def inputs(tmp_path):
         nib.save(nib.Nifti1Image(data, np.eye(4)), tmp_path / f"{name}.nii")
     np.savetxt(tmp_path / "dwi.bval", [b * 1000])
     np.savetxt(tmp_path / "dwi.bvec", g.T)
-    priors = loadmat(Path(__file__).parents[1] / "constant/SMI_Gaussian_noFWPrior.mat")
+    priors = loadmat(data_path("SMI_Gaussian_noFWPrior.mat"))
     prior = next(v for k, v in priors.items() if not k.startswith("__"))
     savemat(tmp_path / "prior.mat", {"prior": prior[:3000]})
     return tmp_path

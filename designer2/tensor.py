@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import cvxpy as cp
@@ -10,6 +9,7 @@ from numba import njit, prange
 from scipy.ndimage import gaussian_filter, zoom
 from tqdm import tqdm
 
+from designer2.data import data_path
 from designer2.mpunits import vectorize
 
 
@@ -254,8 +254,7 @@ class TensorFitting:
             parameters["fe"] = fe
 
         if extract_dki:
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dirs = mat["dirs"]
 
             if fit_w:
@@ -341,8 +340,7 @@ class TensorFitting:
 
         # --- build constraints matrix C (does not depend on voxel) ---
         if np.any(constraints):
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs_constrained.mat"))
+            mat = sio.loadmat(data_path("dirs_constrained.mat"))
             dir = mat["dir"]
 
             ndir = dir.shape[0]

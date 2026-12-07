@@ -7,6 +7,7 @@ from logging import FileHandler, StreamHandler
 import numpy as np
 from mrtrix3 import path, run
 
+from designer2.data import data_path
 from designer2.io import load_mrtrix
 from designer2.pipeline.fit import (
     akc_out,
@@ -1038,10 +1039,9 @@ def execute():  # pylint: disable=unused-variable
 
             # DETECTING OUTLIERS
             logger.info("Starting AKC outlier detection...")
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dir = mat["dirs"]
-            # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
+            # mat = sio.loadmat(data_path('dirs10000.mat'))
             # dir = mat['dir']
 
             akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
@@ -1361,9 +1361,8 @@ def execute():  # pylint: disable=unused-variable
             from designer2.mpunits import vectorize
 
             logger.info("Starting AKC outlier detection...")
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            # mat = sio.loadmat(data_path('dirs10000.mat'))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dir = mat["dirs"]
 
             if not (app.ARGS.DKI or app.ARGS.WDKI):
@@ -1418,9 +1417,8 @@ def execute():  # pylint: disable=unused-variable
 
         if app.ARGS.fit_smoothing and app.ARGS.db0restore:
             logger.info("Starting AKC outlier detection...")
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            # mat = sio.loadmat(data_path('dirs10000.mat'))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dir = mat["dirs"]
 
             if not (app.ARGS.DKI or app.ARGS.WDKI):
@@ -1692,10 +1690,9 @@ def execute():  # pylint: disable=unused-variable
 
                     # DETECTING OUTLIERS
                     logger.info("Starting AKC outlier detection...")
-                    dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                    mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+                    mat = sio.loadmat(data_path("dirs256.mat"))
                     dir = mat["dirs"]
-                    # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
+                    # mat = sio.loadmat(data_path('dirs10000.mat'))
                     # dir = mat['dir']
 
                     akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
@@ -1977,9 +1974,8 @@ def execute():  # pylint: disable=unused-variable
                 from designer2.mpunits import vectorize
 
                 logger.info(f"Starting AKC outlier detection for TE={te}...")
-                dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-                mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+                # mat = sio.loadmat(data_path('dirs10000.mat'))
+                mat = sio.loadmat(data_path("dirs256.mat"))
                 dir = mat["dirs"]
 
                 akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
@@ -2041,9 +2037,8 @@ def execute():  # pylint: disable=unused-variable
 
             if app.ARGS.fit_smoothing and app.ARGS.db0restore:
                 logger.info("Starting AKC outlier detection...")
-                dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-                mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+                # mat = sio.loadmat(data_path('dirs10000.mat'))
+                mat = sio.loadmat(data_path("dirs256.mat"))
                 dir = mat["dirs"]
 
                 if not (app.ARGS.DKI or app.ARGS.WDKI):
@@ -2340,8 +2335,7 @@ def execute():  # pylint: disable=unused-variable
                         "SMI loading user specified training prior.",
                         extra={"prior": app.ARGS.select_prior},
                     )
-                    dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                    prior_file = os.path.join(dwd, "constant", app.ARGS.select_prior)
+                    prior_file = data_path(app.ARGS.select_prior)
 
                 # Use default priors if not specified
                 else:
@@ -2350,15 +2344,13 @@ def execute():  # pylint: disable=unused-variable
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_wFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_wFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_wFWPrior.mat")
                     else:
                         logger.info(
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_noFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_noFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_noFWPrior.mat")
 
                 mat = sio.loadmat(prior_file)
                 array_name = list(mat.keys())
@@ -2407,8 +2399,7 @@ def execute():  # pylint: disable=unused-variable
                         "SMI loading user specified training prior.",
                         extra={"prior": app.ARGS.select_prior},
                     )
-                    dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                    prior_file = os.path.join(dwd, "constant", app.ARGS.select_prior)
+                    prior_file = data_path(app.ARGS.select_prior)
 
                 # Use default priors if not specified
                 else:
@@ -2417,15 +2408,13 @@ def execute():  # pylint: disable=unused-variable
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_wFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_wFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_wFWPrior.mat")
                     else:
                         logger.info(
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_noFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_noFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_noFWPrior.mat")
 
                 mat = sio.loadmat(prior_file)
                 array_name = list(mat.keys())
