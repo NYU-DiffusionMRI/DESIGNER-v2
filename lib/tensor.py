@@ -638,31 +638,6 @@ class TensorFitting:
 
     # ==================================black voxel===============================
 
-    # def compute_outliers(self, dt, dir):
-    #     akc = self.kurtosis_coeff(dt, dir)
-    #     return np.any((akc < -1) | (akc > 10), axis=0)
-
-    # def outlierdetection(self, dt, mask, dir):
-
-    #     nvxls = dt.shape[1]
-    #     akc_mask = np.zeros((nvxls))
-    #     nblocks = 200
-
-    #     try:
-    #         N = 10000
-    #         akc_mask = Parallel(n_jobs=self.n_cores, prefer='threads') \
-    #             (delayed(self.compute_outliers)
-    #              (dt, dir[int(N / nblocks * (i - 1)):int(N / nblocks * i), :]) for i in range(1, nblocks + 1)
-    #              )
-    #     except:
-    #         N = 1000
-    #         akc_mask = Parallel(n_jobs=8) \
-    #             (delayed(self.compute_outliers)
-    #              (dt, dir[int(N / nblocks * (i - 1)):int(N / nblocks * i), :]) for i in range(1, nblocks + 1)
-    #              )
-
-    #     return np.sum(akc_mask, axis=0)
-
     def identify_outliers(self, dt, percentiles):
         low_thresh = np.percentile(dt, percentiles[0], method="median_unbiased")
         high_thresh = np.percentile(dt, percentiles[1], method="median_unbiased")

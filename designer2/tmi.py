@@ -1189,7 +1189,6 @@ def execute():  # pylint: disable=unused-variable
             akc_mask_new = akc_out(outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3)
             akc_mask[akc_mask != 0] = 1
             akc_mask[akc_mask_new == 1] = 1
-            # akc_dirs_mask= np.repeat(np.reshape(akc_mask,(xx,yy,zz,1)),np.shape(akc_d)[0],axis=3)
             akc_mask = akc_mask.astype(bool)
 
             # # print('dir shape: {}'.format(np.shape(dir)))
