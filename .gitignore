@@ -71,3 +71,7 @@ data
 
 # uv virtual environment
 .venv/
+
+# Jekyll docs build output
+docs/_site/
+docs/.jekyll-cache/
