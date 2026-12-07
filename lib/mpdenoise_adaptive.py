@@ -377,7 +377,8 @@ class MP:
         signal, sigma, npars = zip(
             *Parallel(n_jobs=num_cores, prefer="processes")(
                 delayed(self.denoise)(coords[:, i]) for i in inputs
-            )
+            ),
+            strict=True,
         )
 
         # reconstruct original data matrix

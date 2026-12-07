@@ -489,10 +489,10 @@ def convert_input_data(dwi_metadata):
             else:
                 try:
                     pf_per_series.append(dwi_header.keyval()["PartialFourier"])
-                except Exception:
+                except Exception as err:
                     raise MRtrixError(
                         "No partial fourier factor found in header, please specify manually"
-                    )
+                    ) from err
 
             if app.ARGS.pe_dir:
                 pe_dir_app = app.ARGS.pe_dir
@@ -513,10 +513,10 @@ def convert_input_data(dwi_metadata):
             else:
                 try:
                     ped_per_series.append(dwi_header.keyval()["PhaseEncodingDirection"])
-                except Exception:
+                except Exception as err:
                     raise MRtrixError(
                         "No phase encoding direction found in header, please specify manually"
-                    )
+                    ) from err
 
         if app.ARGS.echo_time:
             te_app = np.round(float(app.ARGS.echo_time), 3)
@@ -628,10 +628,10 @@ def convert_input_data(dwi_metadata):
                 else:
                     try:
                         pf_per_series.append(dwi_header.keyval()["PartialFourier"])
-                    except Exception:
+                    except Exception as err:
                         raise MRtrixError(
                             "No partial fourier factor found in header, please specify manually"
-                        )
+                        ) from err
 
                 if app.ARGS.pe_dir:
                     pe_dir_app = app.ARGS.pe_dir
@@ -652,10 +652,10 @@ def convert_input_data(dwi_metadata):
                 else:
                     try:
                         ped_per_series.append(dwi_header.keyval()["PhaseEncodingDirection"])
-                    except Exception:
+                    except Exception as err:
                         raise MRtrixError(
                             "No phase encoding direction found in header, please specify manually"
-                        )
+                        ) from err
 
             if app.ARGS.echo_time:
                 te_app = [np.round(float(i), 3) for i in app.ARGS.echo_time.rsplit(",")]
@@ -708,8 +708,8 @@ def convert_input_data(dwi_metadata):
                     'mrcat -axis 3 %s - | mrconvert -strides "%s" - "%s/phase.nii"'
                     % (" ".join(phaselist), stride, app.SCRATCH_DIR)
                 )
-    except Exception:
-        raise MRtrixError("No phase files found or phases are in an incompatible format")
+    except Exception as err:
+        raise MRtrixError("No phase files found or phases are in an incompatible format") from err
 
     if app.ARGS.bshape:
         bshape = [float(i) for i in app.ARGS.bshape.rsplit(",")]

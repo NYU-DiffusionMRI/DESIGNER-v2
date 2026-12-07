@@ -247,7 +247,7 @@ class SMI:
         if b0_for_sigma_flag is not None:
             std_dev = dwi[:, :, :, b0_for_sigma_flag].std(axis=-1)
             self.sigma = snd.gaussian_filter(std_dev, sigma=1)
-            warnings.warn("sigma was not an input (not recommended)")
+            warnings.warn("sigma was not an input (not recommended)", stacklevel=2)
 
     def set_bvals_bvecs(self, bval, bvec, beta=None):
         """
@@ -280,8 +280,8 @@ class SMI:
                 self.beta[self.b < 0.05] = 1
             else:
                 self.beta[self.b < 50] = 1
-        except Exception:
-            raise Exception("mismatch between input bshape and gradients, please check")
+        except Exception as err:
+            raise Exception("mismatch between input bshape and gradients, please check") from err
 
         if not self.merge_distance:
             if self.flag_microstructure_units:
@@ -1433,7 +1433,7 @@ class SMI:
         y_lm_matrix = self.get_even_sh(self.dirs, lmax)
         if lmax == 0:
             plm = np.nan
-            warnings.warn("plm will not be estimated since only S0 is estimated")
+            warnings.warn("plm will not be estimated since only S0 is estimated", stacklevel=2)
         else:
             dwi_norm = self.vectorize(dwi, self.mask)
             kernel = self.vectorize(kernel, self.mask)

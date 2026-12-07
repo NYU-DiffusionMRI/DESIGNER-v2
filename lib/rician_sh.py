@@ -300,7 +300,7 @@ def _enforce_nonnegative(
             observed = measurements[:, voxel] / scale
             noise = sigma[voxel] / scale
 
-            def objective(coef):
+            def objective(coef, *, noise=noise, observed=observed):
                 signal = basis @ coef
                 if noise == 0:
                     # On the feasible domain, the zero-noise model is linear.
@@ -456,7 +456,9 @@ def _fit_batch(basis, measurements, sigma, initial, max_iter=200):
         try:
             step = np.linalg.solve(system, -jtr[:, :, None])[:, :, 0]
         except np.linalg.LinAlgError:
-            step = np.stack([np.linalg.lstsq(a, -b, rcond=None)[0] for a, b in zip(system, jtr)])
+            step = np.stack(
+                [np.linalg.lstsq(a, -b, rcond=None)[0] for a, b in zip(system, jtr, strict=True)]
+            )
         candidate = x + step
         _, _, new_cost = pieces(candidate, ids)
         new_cost = np.where(np.isfinite(new_cost), new_cost, np.inf)
@@ -476,10 +478,10 @@ def _fit_batch(basis, measurements, sigma, initial, max_iter=200):
     # just those voxels with SciPy's independently controlled trust region.
     for voxel in np.flatnonzero(active):
 
-        def residual(x):
+        def residual(x, *, voxel=voxel):
             return rician_mean_and_derivative(basis @ x, sigma[voxel, 0])[0] - measurements[voxel]
 
-        def jacobian(x):
+        def jacobian(x, *, voxel=voxel):
             derivative = rician_mean_and_derivative(basis @ x, sigma[voxel, 0])[1]
             return derivative[:, None] * basis
 

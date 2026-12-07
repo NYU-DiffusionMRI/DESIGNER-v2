@@ -56,7 +56,7 @@ def test_fit_matches_independent_scipy_solver_and_rescaling(scale):
     reference = np.column_stack(
         [
             least_squares(
-                lambda c: rician_mean_and_derivative(y @ c, sigma[i])[0] - m[:, i],
+                lambda c, *, i=i: rician_mean_and_derivative(y @ c, sigma[i])[0] - m[:, i],
                 initial[:, i],
                 method="lm",
                 ftol=1e-12,

@@ -108,7 +108,7 @@ def plot_priors(prior_dir, output):
         ax.set_axisbelow(True)
 
     ax = axes[3, 0]
-    for prior, color in zip(samples, colors):
+    for prior, color in zip(samples, colors, strict=True):
         ax.hist(
             1 - prior[:, 0] - prior[:, 4],
             bins=np.linspace(0, 1, 46),

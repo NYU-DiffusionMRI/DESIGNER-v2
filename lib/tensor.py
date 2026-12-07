@@ -245,7 +245,8 @@ class TensorFitting:
         values, vectors = zip(
             *Parallel(n_jobs=self.n_cores, prefer="processes")(
                 delayed(self.dti_tensor_params)(DT[:, :, i]) for i in inputs
-            )
+            ),
+            strict=True,
         )
         values = np.reshape(np.abs(values), (nvox, 3))
         vectors = np.reshape(vectors, (nvox, 3, 3))
@@ -294,7 +295,8 @@ class TensorFitting:
                     *Parallel(n_jobs=self.n_cores, prefer="processes")(
                         delayed(self.dki_tensor_params)(vectors[i, :, 0], dt[:, i], fit_w=True)
                         for i in inputs
-                    )
+                    ),
+                    strict=True,
                 )
                 ak = np.reshape(ak, (nvox))
                 rk = np.reshape(rk, (nvox))
@@ -307,7 +309,8 @@ class TensorFitting:
                     *Parallel(n_jobs=self.n_cores, prefer="processes")(
                         delayed(self.dki_tensor_params)(vectors[i, :, 0], dt[:, i], fit_w=False)
                         for i in inputs
-                    )
+                    ),
+                    strict=True,
                 )
                 ak = np.reshape(ak, (nvox))
                 rk = np.reshape(rk, (nvox))

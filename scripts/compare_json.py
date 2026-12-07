@@ -140,7 +140,7 @@ def load_and_compare_json(file1_path: str, file2_path: str, tolerance: float = 1
                 )
                 is_equal = False
             # Continue comparing elements even if lengths differ
-            for i, (x, y) in enumerate(zip(v1, v2)):
+            for i, (x, y) in enumerate(zip(v1, v2, strict=False)):
                 is_equal &= compare_values(x, y, path + [f"[{i}]"])
             # If first list is longer, compare remaining elements with None
             for i in range(len(v2), len(v1)):

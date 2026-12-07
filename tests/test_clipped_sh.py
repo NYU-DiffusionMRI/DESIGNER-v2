@@ -48,7 +48,7 @@ def test_clipped_fit_matches_independent_quadratic_program(mode):
     )
     for v in range(3):
 
-        def objective(c):
+        def objective(c, *, v=v):
             residual = basis @ c - corrected[:, v]
             return 0.5 * (residual @ residual), basis.T @ residual
 

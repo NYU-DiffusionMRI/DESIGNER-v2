@@ -55,7 +55,7 @@ class Image:
       shape, ndim, dtype, size, strides, nbytes
     """
 
-    def __init__(self, data=None, vox=(), transform=np.eye(4), grad=None, comments=None):
+    def __init__(self, data=None, vox=(), transform=np.eye(4), grad=None, comments=None):  # noqa: B008  # see #168
         self.data = data
         self.vox = vox
         self.transform = transform

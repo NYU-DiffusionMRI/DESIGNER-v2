@@ -219,7 +219,7 @@ def shell_counts(b):
     import numpy as np
 
     shells, counts = np.unique(np.round(b, 3), return_counts=True)
-    return dict(zip(shells.tolist(), counts.tolist()))
+    return dict(zip(shells.tolist(), counts.tolist(), strict=True))
 
 
 def usage(cmdline):  # pylint: disable=unused-variable
@@ -590,11 +590,11 @@ def execute():  # pylint: disable=unused-variable
     if app.ARGS.lmaxSH is not None:
         try:
             orders = [int(value) for value in app.ARGS.lmaxSH.split(",")]
-        except ValueError:
+        except ValueError as err:
             raise MRtrixError(
                 "-lmaxSH must be a nonnegative even integer or "
                 "comma-separated nonnegative even integers"
-            )
+            ) from err
         if any(order < 0 or order % 2 for order in orders):
             raise MRtrixError(
                 "-lmaxSH must be a nonnegative even integer or "

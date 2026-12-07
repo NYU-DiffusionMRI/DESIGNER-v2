@@ -310,7 +310,7 @@ class MP:
             delayed(self.denoise)(self.dwi[self.temp[i, :], :]) for i in range(num_patches)
         )
 
-        signal, sigma, npars = zip(*results)
+        signal, sigma, npars = zip(*results, strict=True)
 
         print("...patch averaging...")
         # wp = self.get_weights(self.temp, sigma)

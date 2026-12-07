@@ -1853,7 +1853,7 @@ def run_b1correct(dwi_metadata):
     else:
         # b1 correction may still need to be done individually for each diffusion series ...
         miflist = []
-        for idx, i in enumerate(DWInlist):
+        for idx, _ in enumerate(DWInlist):
             cmd = 'mrconvert -coord 3 "%s" working.mif dwiprebc%s.mif' % (idxlist[idx], str(idx))
             run.command(cmd)
             cmd = "dwibiascorrect ants -bias biasfield%s.mif dwiprebc%s.mif dwibc%s.mif" % (
@@ -1952,7 +1952,7 @@ def run_rice_bias_correct(dwi_metadata):
         else:
             # handle multiple DWI series individually, then concatenate
             miflist = []
-            for idx, i in enumerate(DWInlist):
+            for idx, _ in enumerate(DWInlist):
                 run.command(
                     'mrconvert -coord 3 "%s" working.mif dwiprerc%s.mif' % (idxlist[idx], str(idx))
                 )
@@ -2010,7 +2010,7 @@ def run_normalization(dwi_metadata):
     if app.ARGS.normalize and not app.ARGS.b1correct:
         if not len(DWInlist) == 1:
             miflist = []
-            for idx, i in enumerate(DWInlist):
+            for idx, _ in enumerate(DWInlist):
                 run.command(
                     "mrconvert -coord 3 "
                     + idxlist[idx]
@@ -2054,7 +2054,7 @@ def run_normalization(dwi_metadata):
             run.command("mrconvert -force dwinm.mif working.mif")
     elif app.ARGS.normalize and app.ARGS.b1correct:
         if not len(DWInlist) == 1:
-            for idx, i in enumerate(DWInlist):
+            for idx, _ in enumerate(DWInlist):
                 run.command(
                     "mrconvert -force -coord 3 "
                     + idxlist[idx]
@@ -2064,7 +2064,7 @@ def run_normalization(dwi_metadata):
                 )
             nmlist = []
             nmlist.append("dwiprenm0.mif")
-            for idx, i in enumerate(DWInlist[1:]):
+            for idx, _ in enumerate(DWInlist[1:]):
                 run.command(
                     "mrcalc -force biasfield0.mif biasfield"
                     + str(idx + 1)
