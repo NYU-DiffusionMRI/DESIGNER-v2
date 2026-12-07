@@ -61,7 +61,8 @@ rpg_cpp/fftw-3.3.10/fftw.pc.in
 # TMI tmp directories (for e2e tests)
 tmi-tmp-*/
 
-data
+# Root-level lab data (dir or symlink); anchored so it doesn't match designer2/data (package data)
+/data
 
 # Personal VS Code debug configs
 .vscode/launch.json

@@ -27,5 +27,5 @@ venv/
 # Nested git worktrees (full checkouts, each with its own .venv)
 .worktrees/
 
-# Local data (symlink or directory to lab datasets; not part of the image)
-data
+# Root-level lab data (dir or symlink; not part of the image); anchored so it doesn't match designer2/data (package data)
+/data
