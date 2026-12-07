@@ -605,7 +605,7 @@ class SMI:
             dwi_2D = dwi
 
         if self.corrected_sh:
-            from lib.rician_sh import (
+            from designer2.rician_sh import (
                 clipped_magnitude,
                 fit_rician_sh,
                 invert_rician_mean,

@@ -21,7 +21,7 @@ commands:
             docker run --rm -w /tmp $DOCKERHUB_USERNAME/designer2:<<parameters.tag>> sh -c '
               echo "designer -> $(which designer)" &&
               test "$(which designer)" = /app/.venv/bin/designer &&
-              python -c "import lib.rpg, torch; assert \"site-packages\" in lib.rpg.__file__; assert torch.version.cuda is None; print(lib.rpg.__file__, torch.__version__)"
+              python -c "import designer2.rpg, torch; assert \"site-packages\" in designer2.rpg.__file__; assert torch.version.cuda is None; print(designer2.rpg.__file__, torch.__version__)"
             '
       - run:
           name: Test fsl command

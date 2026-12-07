@@ -5,8 +5,8 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 
-from lib.designer_input_utils import splitext_
-from lib.utils import force_remove
+from designer2.pipeline.inputs import splitext_
+from designer2.utils import force_remove
 
 
 def resolve_is_ge(scanner: str) -> bool:

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
-from lib.designer_func_wrappers import (
+from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
+from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
+from designer2.pipeline.steps import (
     create_brainmask,
     run_ants_moco,
     run_b1correct,
@@ -12,8 +14,6 @@ from lib.designer_func_wrappers import (
     run_patch2self,
     run_pre_align,
 )
-from lib.designer_input_utils import convert_input_data, create_shell_table, get_input_info
-from lib.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 
 
 def usage(cmdline):  # pylint: disable=unused-variable

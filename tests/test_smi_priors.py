@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.io import loadmat
 
-from lib.smi import SMI
+from designer2.smi import SMI
 
 ROOT = Path(__file__).resolve().parents[1]
 

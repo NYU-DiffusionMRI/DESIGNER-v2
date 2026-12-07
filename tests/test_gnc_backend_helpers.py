@@ -9,9 +9,9 @@ import nibabel as nib
 import numpy as np
 import pytest
 
-from lib.gnc.backends.tortoise import _lps_disp_to_fsl_rel, resolve_is_ge
-from lib.gnc.coeff import strip_coeff_header
-from lib.gnc.graddev import sanitize_graddev_matrix
+from designer2.gnc.backends.tortoise import _lps_disp_to_fsl_rel, resolve_is_ge
+from designer2.gnc.coeff import strip_coeff_header
+from designer2.gnc.graddev import sanitize_graddev_matrix
 
 
 def test_lps_to_fsl_axis_aligned_matches_empirical_case():

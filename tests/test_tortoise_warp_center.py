@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 from mrtrix3 import run
 
-from lib.gnc.backends import compute_gnc_warp, derive_gnc_graddev
-from lib.gnc.backends.tortoise import _center_siemens_displacement
-from lib.gnc.graddev import load_gnc_field
-from lib.io import load_mrtrix
+from designer2.gnc.backends import compute_gnc_warp, derive_gnc_graddev
+from designer2.gnc.backends.tortoise import _center_siemens_displacement
+from designer2.gnc.graddev import load_gnc_field
+from designer2.io import load_mrtrix
 
 
 def test_voxel_center_offset_uses_physical_diagonal():

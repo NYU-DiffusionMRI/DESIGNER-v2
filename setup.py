@@ -23,7 +23,7 @@ class get_pybind_include:
 
 ext_modules = [
     Extension(
-        "lib.rpg",
+        "designer2.rpg",
         ["rpg_cpp/unring_rpg_pybind.cpp"],
         include_dirs=[
             get_pybind_include(),

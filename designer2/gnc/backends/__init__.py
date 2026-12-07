@@ -6,9 +6,9 @@ from typing import Protocol
 import nibabel as nib
 import numpy as np
 
-from lib.gnc.backends import gradunwarp, tortoise
-from lib.gnc.graddev import GRADDEV_DESCRIPTIONS, sanitize_graddev_matrix
-from lib.utils import force_remove
+from designer2.gnc.backends import gradunwarp, tortoise
+from designer2.gnc.graddev import GRADDEV_DESCRIPTIONS, sanitize_graddev_matrix
+from designer2.utils import force_remove
 
 
 class GncBackend(Protocol):

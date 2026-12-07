@@ -209,7 +209,7 @@ def convert_input_data(dwi_metadata):
     from colorama import Fore
     from mrtrix3 import MRtrixError, app, image, run
 
-    from lib.utils import get_bids_total_readout_time
+    from designer2.utils import get_bids_total_readout_time
 
     caller = os.path.basename(inspect.stack()[-1].filename)
 
@@ -683,7 +683,7 @@ def convert_input_data(dwi_metadata):
 
 
 def create_shell_table(dwi_metadata):
-    from lib.smi import SMI
+    from designer2.smi import SMI
 
     bvals = dwi_metadata["grad"][:, -1]
     bvecs = dwi_metadata["grad"][:, :-1]

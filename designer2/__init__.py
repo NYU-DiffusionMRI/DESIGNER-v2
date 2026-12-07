@@ -1,11 +1,11 @@
-__version__ = "2.0.15"
+__version__ = "2.0.17"
 
-import lib.mpcomplex as mpcomplex
-import lib.rpg as rpg
-import lib.smi as smi
-import lib.tensor as tensor
-from lib.designer_fit_wrappers import save_params
-from lib.mpunits import vectorize
+import designer2.mpcomplex as mpcomplex
+import designer2.rpg as rpg
+import designer2.smi as smi
+import designer2.tensor as tensor
+from designer2.mpunits import vectorize
+from designer2.pipeline.fit import save_params
 
 __all__ = [
     "mpcomplex",

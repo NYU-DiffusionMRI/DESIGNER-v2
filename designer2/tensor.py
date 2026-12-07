@@ -10,7 +10,7 @@ from numba import njit, prange
 from scipy.ndimage import gaussian_filter, zoom
 from tqdm import tqdm
 
-from lib.mpunits import vectorize
+from designer2.mpunits import vectorize
 
 
 class TensorFitting:
@@ -311,7 +311,7 @@ class TensorFitting:
             so this returns None.
         """
         if sigma is not None:
-            from lib.rician_tensor import fit_rician_tensor
+            from designer2.rician_tensor import fit_rician_tensor
 
             dt, s0, b, self.rician_diagnostics = fit_rician_tensor(
                 dwi, mask, self.grad, sigma, kurtosis=True, L=L, n_jobs=self.n_cores
@@ -493,7 +493,7 @@ class TensorFitting:
             so this returns None.
         """
         if sigma is not None:
-            from lib.rician_tensor import fit_rician_tensor
+            from designer2.rician_tensor import fit_rician_tensor
 
             dt, s0, b, self.rician_diagnostics = fit_rician_tensor(
                 dwi, mask, self.grad, sigma, L=L, n_jobs=self.n_cores

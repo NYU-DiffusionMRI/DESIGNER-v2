@@ -4,7 +4,7 @@ import shutil
 import time
 from pathlib import Path
 
-from lib.utils import (
+from designer2.utils import (
     compute_jacobian_weight_for_rpe_all,
     force_remove,
     resolve_eddy_executable,
@@ -25,9 +25,9 @@ def run_mppca(args_extent, args_phase, args_shrinkage, args_algorithm, dwi_metad
     from mrtrix3 import app, run
 
     if app.ARGS.adaptive_patch:
-        import lib.mpdenoise_adaptive as mp
+        import designer2.mpdenoise_adaptive as mp
     else:
-        import lib.mpcomplex as mp
+        import designer2.mpcomplex as mp
 
     if args_extent:
         extent = args_extent
@@ -205,7 +205,7 @@ def run_degibbs_flexible(input_file, pf, pe_dir, orig_stride, output_prefix="wor
     from ants import from_numpy, image_read, image_write
     from mrtrix3 import app, run
 
-    import lib.rpg as rpg
+    import designer2.rpg as rpg
 
     # make optional if file name is the b0_pair_topup.nii -- dont need this
     if ".mif" in input_file:
@@ -512,7 +512,7 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
     """
     from mrtrix3 import image, run
 
-    from lib.gnc import finalize_single_interpolation
+    from designer2.gnc import finalize_single_interpolation
 
     run.command("mrconvert -force dwiec.mif dwiec_gnc_doubleinterp.mif")
     n_volumes = int(image.Header("dwiec.mif").size()[3])
@@ -533,8 +533,8 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     from colorama import Fore
     from mrtrix3 import MRtrixError, app, fsl, image, path, run
 
-    from lib.designer_input_utils import splitext_
-    from lib.utils import get_bids_total_readout_time
+    from designer2.pipeline.inputs import splitext_
+    from designer2.utils import get_bids_total_readout_time
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
@@ -562,7 +562,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
 
     # GNC (gradient nonlinearity correction) needs eddy's per-volume displacement
     # fields to compose a single-interpolation GNC+eddy warp afterwards; see
-    # run_gnc_precorrection()/finalize_single_interpolation() in lib/gnc/pipeline.py.
+    # run_gnc_precorrection()/finalize_single_interpolation() in designer2/gnc/pipeline.py.
     # gnc_enabled and its scope (rpe_pair/rpe_none only) are resolved in
     # designer.py's execute().
 

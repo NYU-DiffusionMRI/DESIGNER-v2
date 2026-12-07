@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from lib.utils import force_remove
+from designer2.utils import force_remove
 
 
 def compute_warp(

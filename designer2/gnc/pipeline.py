@@ -5,9 +5,9 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from lib.designer_input_utils import splitext_
-from lib.gnc.backends import compute_gnc_warp, derive_gnc_graddev
-from lib.utils import force_remove
+from designer2.gnc.backends import compute_gnc_warp, derive_gnc_graddev
+from designer2.pipeline.inputs import splitext_
+from designer2.utils import force_remove
 
 
 def apply_warp_to_series(

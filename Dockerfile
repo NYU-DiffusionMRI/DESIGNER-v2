@@ -94,7 +94,7 @@ FROM production AS test
 COPY --from=test-context . /app/tests
 
 # Add the dev dependency group (pytest etc.) and reinstall designer2 in editable mode.
-# Editable mode builds lib.rpg in-place under /app/lib, so it is importable even when
+# Editable mode builds designer2.rpg in-place under /app/designer2, so it is importable even when
 # /app shadows the site-packages install (e.g. pytest run from /app).
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked

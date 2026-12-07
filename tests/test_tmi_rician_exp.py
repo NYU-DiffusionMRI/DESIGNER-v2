@@ -128,8 +128,8 @@ def test_nonconvergence_is_saved_and_warned_without_aborting(tmp_path, monkeypat
 
 
 def test_cli_preserves_signed_denoised_observations(inputs):
-    from lib.sh import fit_rotational_invariants
-    from lib.tensor import TensorFitting
+    from designer2.sh import fit_rotational_invariants
+    from designer2.tensor import TensorFitting
 
     image = nib.load(inputs / "dwi.nii")
     data = image.get_fdata().copy()

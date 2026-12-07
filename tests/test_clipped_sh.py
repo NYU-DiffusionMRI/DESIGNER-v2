@@ -5,13 +5,13 @@ import pytest
 from scipy.linalg import lstsq
 from scipy.optimize import LinearConstraint, minimize
 
-from lib.rician_sh import fit_rician_sh, nonnegative_directions
-from lib.smi import SMI
+from designer2.rician_sh import fit_rician_sh, nonnegative_directions
+from designer2.smi import SMI
 
 
 @pytest.mark.parametrize("scale", [1e-6, 1.0, 1e6])
 def test_clipped_constrained_known_solution_without_nonlinear_search(monkeypatch, scale):
-    import lib.rician_sh as module
+    import designer2.rician_sh as module
 
     def unexpected(*args, **kwargs):
         raise AssertionError("Clipped LLS must not evaluate the Rician expectation")
@@ -84,7 +84,7 @@ def test_smi_rician_precedence_and_rejection_of_noise_bias():
 
 
 def test_correction_formulas_broadcast_and_preserve_input():
-    from lib.rician_sh import clipped_magnitude
+    from designer2.rician_sh import clipped_magnitude
 
     raw = np.array([[0.0, 1.0, 2.0], [0.0, 2.0, 4.0]])
     sigma = np.array([[1.0], [2.0]])
@@ -115,7 +115,7 @@ def test_absolute_correction_is_forwarded_to_parallel_workers():
 
 
 def test_expectation_initialization_ignores_absolute_correction_setting(monkeypatch):
-    import lib.rician_sh as module
+    import designer2.rician_sh as module
 
     basis = np.array([[1.0, -1.0], [1.0, 0.0], [1.0, 1.0]])
     raw = np.array([[0.1], [0.2], [1.0]])

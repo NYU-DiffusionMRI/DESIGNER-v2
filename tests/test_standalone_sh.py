@@ -5,8 +5,8 @@ import pytest
 from scipy.special import eval_legendre
 from scipy.stats import rice
 
-from lib.sh import fit_rotational_invariants
-from lib.smi import SMI
+from designer2.sh import fit_rotational_invariants
+from designer2.smi import SMI
 from tests.test_rician_sh import protocol
 
 

@@ -9,7 +9,7 @@ bld.bat
 build.sh
 meta.yaml
 
-lib/rpg*
+designer2/rpg*
 build-wheels.sh
 
 tests/tmp_*
