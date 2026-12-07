@@ -45,6 +45,28 @@ commands:
             '
 
 jobs:
+  lint:
+    # Fast, cheap gate before the large Docker build + e2e job.
+    # Installs only ruff (not the dev group, which pulls in torch via nipreps-synthstrip).
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Install ruff (version pinned in pyproject.toml)
+          command: |
+            RUFF_VERSION=$(grep -oP '"ruff==\K[0-9.]+' pyproject.toml)
+            test -n "$RUFF_VERSION" || { echo "ruff==<version> not found in pyproject.toml"; exit 1; }
+            pip install --quiet "ruff==${RUFF_VERSION}"
+            ruff --version
+      - run:
+          name: ruff check
+          command: ruff check .
+      - run:
+          name: ruff format --check
+          command: ruff format --check --diff .
+
   build-and-push:
     parameters:
       tag:
@@ -102,9 +124,19 @@ jobs:
 workflows:
   build-and-run-e2e-test:
     jobs:
+      - lint:
+          name: Lint (ruff)
+          filters:
+            branches:
+              ignore: main
+            tags:
+              ignore: /.*/
       - e2e-test:
           name: Build and run e2e test
           tag: commit-${CIRCLE_SHA1}
+          # Skip the expensive build + e2e run when lint fails.
+          requires:
+            - Lint (ruff)
           filters:
             branches:
               ignore: main
