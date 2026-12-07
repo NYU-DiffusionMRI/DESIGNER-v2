@@ -287,13 +287,11 @@ def main():
         for func, save_path in benchmarks:
             futures.append(executor.submit(run_single_benchmark, func, save_path))
 
-        completed = 0
         total = len(futures)
         failed_benchmarks = []
 
-        for future in as_completed(futures):
+        for completed, future in enumerate(as_completed(futures), start=1):
             benchmark_name, success, error_msg = future.result()
-            completed += 1
             if success:
                 print(f"✅ Benchmark {completed}/{total} finished successfully: {benchmark_name}")
             else:

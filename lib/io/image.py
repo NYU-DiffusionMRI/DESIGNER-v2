@@ -237,10 +237,7 @@ class Image:
             fmt = ",".join([precision] * len(a))
             return fmt % tuple(a)
         if precision is None:
-            if isinstance(a, np.ndarray):
-                precision = np.finfo(a.dtype).precision
-            else:
-                precision = 16
+            precision = np.finfo(a.dtype).precision if isinstance(a, np.ndarray) else 16
         elif not isinstance(precision, int) or precision < 0:
             raise ValueError("precision needs to be non-negative integer, got " + str(precision))
         return ",".join(["%." + str(precision) + "g"] * len(a)) % tuple(a)
@@ -251,10 +248,7 @@ class Image:
         if a.ndim != 2:
             raise ValueError("require 2D array, got array of shape " + str(a.shape))
         if precision is None:
-            if isinstance(a, np.ndarray):
-                precision = np.finfo(a.dtype).precision
-            else:
-                precision = 16
+            precision = np.finfo(a.dtype).precision if isinstance(a, np.ndarray) else 16
         elif not isinstance(precision, int) or precision < 0:
             raise ValueError("precision needs to be non-negative integer, got " + str(precision))
         fmt = [",".join(["%." + str(precision) + "g"] * a.shape[1])] * a.shape[0]

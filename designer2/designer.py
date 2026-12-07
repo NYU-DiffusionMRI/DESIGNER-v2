@@ -452,10 +452,7 @@ def execute():  # pylint: disable=unused-variable
 
     # denoising
     if app.ARGS.denoise:
-        if app.ARGS.phase:
-            phasepath = "phase.nii"
-        else:
-            phasepath = None
+        phasepath = "phase.nii" if app.ARGS.phase else None
 
         # by default perform mppca denoising with optional phase denoising for complex data
         run_mppca(app.ARGS.extent, phasepath, app.ARGS.shrinkage, app.ARGS.algorithm, dwi_metadata)

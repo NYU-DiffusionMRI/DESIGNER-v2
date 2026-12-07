@@ -11,6 +11,8 @@ assert_inputs: asserts that any manual inputs match those found in the bids json
 convert_input_data: Merge input series and gradient info, setting up the working pipeline
 """
 
+from pathlib import Path
+
 
 def splitext_(path):
     import os
@@ -203,7 +205,7 @@ def assert_inputs(dwi_metadata, args_pe_dir, args_pf):
     bidslist = dwi_metadata["bidslist"]
     # if bids files are provided, check that the user inputs match the bids files
     try:
-        bids = [json.load(open(i)) for i in bidslist]
+        bids = [json.loads(Path(i).read_text()) for i in bidslist]
 
         TE_bids = []
         pe_dir = []
@@ -363,7 +365,7 @@ def convert_input_data(dwi_metadata):
 
     orient = None
     if os.path.exists(bidslist[0]):
-        bids = [json.load(open(i)) for i in bidslist]
+        bids = [json.loads(Path(i).read_text()) for i in bidslist]
         for i in bids:
             if "ImageOrientationPatientDICOM" in i:
                 orient = i["ImageOrientationPatientDICOM"]
@@ -719,11 +721,10 @@ def convert_input_data(dwi_metadata):
     bshape_per_series = dwi_metadata["bshape"]
     dwi_metadata["TE"] = te_per_series
 
-    if caller == "designer":
-        if (len(set(te_per_series)) > 1) and (not app.ARGS.rpe_te):
-            raise MRtrixError(
-                "If data has variable echo time and no RPE TE is specified, please use the -rpe_te flag to specify the RPE TE"
-            )
+    if caller == "designer" and len(set(te_per_series)) > 1 and not app.ARGS.rpe_te:
+        raise MRtrixError(
+            "If data has variable echo time and no RPE TE is specified, please use the -rpe_te flag to specify the RPE TE"
+        )
 
     if not all(x == ped_per_series[0] for x in ped_per_series):
         raise MRtrixError(

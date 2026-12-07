@@ -378,7 +378,7 @@ class SMI:
             * (self.ub_training[4] - self.lb_training[4])
             + self.lb_training[4]
         )
-        keep = 1 > (f + f_fw)
+        keep = (f + f_fw) < 1
         f = f[keep]
         f = f[: self.n_training]
         f_fw = f_fw[keep]
@@ -884,10 +884,7 @@ class SMI:
         n_dirs = table_4d[2, :]
         l_max = np.zeros(table_4d.shape[1])
 
-        if max(b) < 100:
-            b_micro_units = b
-        else:
-            b_micro_units = b / 1000
+        b_micro_units = b if max(b) < 100 else b / 1000
 
         for i in range(len(b_micro_units)):
             if abs(beta[i]) < 0.1 or b_micro_units[i] < 0.1:

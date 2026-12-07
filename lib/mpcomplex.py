@@ -456,10 +456,7 @@ def main():
 
     img_mag_ants = ants.image_read(args.input)
     img_mag = img_mag_ants.numpy()
-    if args.phase:
-        img_phi = ants.image_read(args.phase).numpy()
-    else:
-        img_phi = None
+    img_phi = ants.image_read(args.phase).numpy() if args.phase else None
 
     if args.extent:
         extent = np.array([int(i) for i in args.extent.split(",")])

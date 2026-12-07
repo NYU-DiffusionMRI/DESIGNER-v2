@@ -755,7 +755,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                         must use the -rpe_te argument to specify the PA echo time"
                     )
 
-                pa_bids = json.load(open(pa_bids_path))
+                pa_bids = json.loads(Path(pa_bids_path).read_text())
                 te_pa = float(pa_bids["echo_time"])
 
             if (te_pa > 1) and (min(echo_times_per_series) < 1):
@@ -2008,7 +2008,7 @@ def run_normalization(dwi_metadata):
 
     print("...B0 Normalization...")
     if app.ARGS.normalize and not app.ARGS.b1correct:
-        if not len(DWInlist) == 1:
+        if len(DWInlist) != 1:
             miflist = []
             for idx, _ in enumerate(DWInlist):
                 run.command(
@@ -2052,40 +2052,39 @@ def run_normalization(dwi_metadata):
                 DWImif = " ".join(nmlist)
             run.command("mrcat -axis 3 " + DWImif + " dwinm.mif")
             run.command("mrconvert -force dwinm.mif working.mif")
-    elif app.ARGS.normalize and app.ARGS.b1correct:
-        if not len(DWInlist) == 1:
-            for idx, _ in enumerate(DWInlist):
-                run.command(
-                    "mrconvert -force -coord 3 "
-                    + idxlist[idx]
-                    + " working.mif dwiprenm"
-                    + str(idx)
-                    + ".mif"
-                )
-            nmlist = []
-            nmlist.append("dwiprenm0.mif")
-            for idx, _ in enumerate(DWInlist[1:]):
-                run.command(
-                    "mrcalc -force biasfield0.mif biasfield"
-                    + str(idx + 1)
-                    + ".mif"
-                    + " -div ratio0to"
-                    + str(idx + 1)
-                    + ".mif"
-                )
-                run.command(
-                    "mrcalc -force dwiprenm"
-                    + str(idx + 1)
-                    + ".mif ratio0to"
-                    + str(idx + 1)
-                    + ".mif -mult dwinm"
-                    + str(idx + 1)
-                    + ".mif"
-                )
-                nmlist.append("dwinm" + str(idx + 1) + ".mif")
-                DWImif = " ".join(nmlist)
-            run.command("mrcat -axis 3 " + DWImif + " dwinm.mif")
-            run.command("mrconvert -force dwinm.mif working.mif")
+    elif app.ARGS.normalize and app.ARGS.b1correct and len(DWInlist) != 1:
+        for idx, _ in enumerate(DWInlist):
+            run.command(
+                "mrconvert -force -coord 3 "
+                + idxlist[idx]
+                + " working.mif dwiprenm"
+                + str(idx)
+                + ".mif"
+            )
+        nmlist = []
+        nmlist.append("dwiprenm0.mif")
+        for idx, _ in enumerate(DWInlist[1:]):
+            run.command(
+                "mrcalc -force biasfield0.mif biasfield"
+                + str(idx + 1)
+                + ".mif"
+                + " -div ratio0to"
+                + str(idx + 1)
+                + ".mif"
+            )
+            run.command(
+                "mrcalc -force dwiprenm"
+                + str(idx + 1)
+                + ".mif ratio0to"
+                + str(idx + 1)
+                + ".mif -mult dwinm"
+                + str(idx + 1)
+                + ".mif"
+            )
+            nmlist.append("dwinm" + str(idx + 1) + ".mif")
+            DWImif = " ".join(nmlist)
+        run.command("mrcat -axis 3 " + DWImif + " dwinm.mif")
+        run.command("mrconvert -force dwinm.mif working.mif")
 
 
 def run_eddy_quad():
