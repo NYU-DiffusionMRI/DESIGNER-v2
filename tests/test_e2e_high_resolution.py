@@ -4,11 +4,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tests.e2e_runners import E2ERunner, StatsComputer
 from tests.e2e_runner_factory import prepare_high_resolution_e2e_runner
-from tests.types import DWIStage, DiffusionModelType, StatsDict, ToleranceProfile
+from tests.e2e_runners import E2ERunner, StatsComputer
+from tests.types import DiffusionModelType, DWIStage, StatsDict, ToleranceProfile
 from tests.utils import assert_stats
-
 
 ground_truth = json.load(open("tests/benchmark/D4_high_resolution.json"))
 
@@ -53,7 +52,12 @@ def test_wm_ratio(stats_computer: StatsComputer, tol_profile: ToleranceProfile):
 
 
 @pytest.mark.parametrize("preproc_stage, expected_stats", ground_truth["b0_stats"].items())
-def test_b0_stats(stats_computer: StatsComputer, preproc_stage: DWIStage, expected_stats: StatsDict, tol_profile: ToleranceProfile):
+def test_b0_stats(
+    stats_computer: StatsComputer,
+    preproc_stage: DWIStage,
+    expected_stats: StatsDict,
+    tol_profile: ToleranceProfile,
+):
     print("E2E TEST: D4 HIGH RESOLUTION")
     b0_stats = stats_computer.compute_b0_roi_stats(preproc_stage)
     assert_stats(b0_stats, expected_stats, tol_profile=tol_profile, context=preproc_stage)
@@ -61,7 +65,12 @@ def test_b0_stats(stats_computer: StatsComputer, preproc_stage: DWIStage, expect
 
 
 @pytest.mark.parametrize("fa_model, expected_stats", ground_truth["fa_stats"].items())
-def test_fa_stats(stats_computer: StatsComputer, fa_model: DiffusionModelType, expected_stats: StatsDict, tol_profile: ToleranceProfile):
+def test_fa_stats(
+    stats_computer: StatsComputer,
+    fa_model: DiffusionModelType,
+    expected_stats: StatsDict,
+    tol_profile: ToleranceProfile,
+):
     print("E2E TEST: D4 HIGH RESOLUTION")
     fa_stats = stats_computer.compute_fa_roi_stats(fa_model)
     assert_stats(fa_stats, expected_stats, tol_profile=tol_profile, context=fa_model)

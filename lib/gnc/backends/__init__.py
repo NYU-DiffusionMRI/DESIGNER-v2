@@ -65,8 +65,8 @@ class GncBackend(Protocol):
 
 
 _BACKENDS: dict[str, GncBackend] = {
-    'gradunwarp': gradunwarp,
-    'tortoise': tortoise,
+    "gradunwarp": gradunwarp,
+    "tortoise": tortoise,
 }
 
 
@@ -149,7 +149,7 @@ def derive_gnc_graddev(
     """
     raw = _get_backend(backend).derive_graddev(ref_volume_nii, coeff_file, scanner, out_prefix)
 
-    out_path = f'{out_prefix}_graddev.nii.gz'
+    out_path = f"{out_prefix}_graddev.nii.gz"
     _write_graddev(raw, out_path, backend)
     force_remove(raw)
     return out_path
@@ -160,5 +160,5 @@ def _write_graddev(raw_path: str | Path, out_path: str | Path, backend: str) -> 
     img = nib.load(str(raw_path))
     data = sanitize_graddev_matrix(np.asarray(img.dataobj)).astype(np.float32)
     out = nib.Nifti1Image(data, img.affine)
-    out.header['descrip'] = GRADDEV_DESCRIPTIONS[backend]
+    out.header["descrip"] = GRADDEV_DESCRIPTIONS[backend]
     nib.save(out, str(out_path))

@@ -6,10 +6,10 @@ import numpy as np
 
 import lib.io as mio
 
-
 # =============================================================================
 # Shared utilities
 # =============================================================================
+
 
 def _get_outlier_indices(outlier_locations, mask=None):
     """Return coordinates of voxels to process as a (3, N) integer array."""
@@ -69,6 +69,7 @@ def _expand_patch_bounds(x, y, z, kernel, outlier_locations):
 
         k += 2
 
+
 def _fixed_patch_bounds(x, y, z, kernel, outlier_locations):
     """
     Return a fixed-size patch centered on (x, y, z).
@@ -88,6 +89,7 @@ def _fixed_patch_bounds(x, y, z, kernel, outlier_locations):
     zmax = min(z + k + 1, shape[2])
 
     return xmin, xmax, ymin, ymax, zmin, zmax
+
 
 def _get_low_b_shells(bval):
     """
@@ -126,6 +128,7 @@ def _get_low_b_shells(bval):
         b_high_shell,
         b_low_shell,
     )
+
 
 def _neighbor_selection(
     x,
@@ -170,9 +173,7 @@ def _neighbor_selection(
         raise ValueError("No diffusion-weighted volumes available for neighbor selection.")
 
     # Extract only b > 0 volumes.
-    patch = dwi_norm[
-        xmin:xmax, ymin:ymax, zmin:zmax, :
-    ][..., non_b0].reshape(psize, -1)
+    patch = dwi_norm[xmin:xmax, ymin:ymax, zmin:zmax, :][..., non_b0].reshape(psize, -1)
 
     ref = dwi_norm[x, y, z, non_b0][None, :]
 
@@ -225,6 +226,7 @@ def _neighbor_selection(
 # =============================================================================
 # DWI smoothing / refitting
 # =============================================================================
+
 
 def parallel_outlier_smooth(
     inds,
@@ -335,6 +337,7 @@ def refit_or_smooth(
     dwi_new[outinds[0], outinds[1], outinds[2], :] = np.asarray(values)
     return dwi_new
 
+
 def replace_outlier_tensors(dki, dwi, dt, mask, outliers, L=None):
 
     mask = np.asarray(mask, dtype=bool)
@@ -352,16 +355,12 @@ def replace_outlier_tensors(dki, dwi, dt, mask, outliers, L=None):
         return dwi, dt
 
     # Correct outlier DWI signals
-    dwi_new = refit_or_smooth(
-        outliers, dwi, n_cores=dki.n_cores
-    )
+    dwi_new = refit_or_smooth(outliers, dwi, n_cores=dki.n_cores)
 
     print("DWI changed:", np.any(dwi_new != dwi))
 
     # Fit corrected DWI at outlier locations
-    replacement, _, _ = dki.dki_fit(
-        dwi_new, outliers, L=L
-    )
+    replacement, _, _ = dki.dki_fit(dwi_new, outliers, L=L)
 
     outlier_idx = outliers[mask]
 
@@ -372,20 +371,23 @@ def replace_outlier_tensors(dki, dwi, dt, mask, outliers, L=None):
     # Compare coefficients before replacement
     dt_before = dt[:, outlier_idx].copy()
 
-    print("Replacement differs from original:",
-          np.any(~np.isclose(replacement, dt_before, equal_nan=True)))
+    print(
+        "Replacement differs from original:",
+        np.any(~np.isclose(replacement, dt_before, equal_nan=True)),
+    )
 
     # Replace coefficients
     dt[:, outlier_idx] = replacement
 
-    print("DT changed:",
-          np.any(~np.isclose(dt[:, outlier_idx], dt_before, equal_nan=True)))
+    print("DT changed:", np.any(~np.isclose(dt[:, outlier_idx], dt_before, equal_nan=True)))
 
     return dwi_new, dt
-  
+
+
 # =============================================================================
 # AKC outlier mask processing
 # =============================================================================
+
 
 def parallel_outlier_akc(inds, akc_mask_tmp, akc_dirs, rk, md, fa):
     """
@@ -419,48 +421,37 @@ def akc_out(outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3):
     spatial_shape = new_akc_mask.shape
 
     if rk.shape != spatial_shape:
-        raise ValueError(
-            f"RK shape {rk.shape} does not match "
-            f"AKC mask shape {spatial_shape}")
+        raise ValueError(f"RK shape {rk.shape} does not match AKC mask shape {spatial_shape}")
 
     if md.shape != spatial_shape:
-        raise ValueError(
-            f"MD shape {md.shape} does not match "
-            f"AKC mask shape {spatial_shape}")
+        raise ValueError(f"MD shape {md.shape} does not match AKC mask shape {spatial_shape}")
 
     if fa.shape != spatial_shape:
-        raise ValueError(
-            f"FA shape {fa.shape} does not match "
-            f"AKC mask shape {spatial_shape}")
+        raise ValueError(f"FA shape {fa.shape} does not match AKC mask shape {spatial_shape}")
 
     if outlier_inds.shape[1] == 0:
         return new_akc_mask
 
     if outlier_inds.shape[0] != len(spatial_shape):
         raise ValueError(
-            f"Expected {len(spatial_shape)} coordinate dimensions, "
-            f"got {outlier_inds.shape[0]}"
+            f"Expected {len(spatial_shape)} coordinate dimensions, got {outlier_inds.shape[0]}"
         )
 
     coords = tuple(outlier_inds)
 
-    additional_outliers = (
-        (rk[coords] < 0.5) &
-        (md[coords] < 2)
-    )
+    additional_outliers = (rk[coords] < 0.5) & (md[coords] < 2)
 
-    selected_coords = tuple(
-        coord[additional_outliers]
-        for coord in coords
-    )
+    selected_coords = tuple(coord[additional_outliers] for coord in coords)
 
     new_akc_mask[selected_coords] = 1
 
     return new_akc_mask
 
+
 # =============================================================================
 # Slope-based b0 restoration
 # =============================================================================
+
 
 def parallel_outlier_slope(
     inds,
@@ -503,13 +494,16 @@ def parallel_outlier_slope(
     ) = _get_low_b_shells(bval)
 
     (
-        xmin,
-        xmax,
-        ymin,
-        ymax,
-        zmin,
-        zmax,
-    ), goodidx = _neighbor_selection(
+        (
+            xmin,
+            xmax,
+            ymin,
+            ymax,
+            zmin,
+            zmax,
+        ),
+        goodidx,
+    ) = _neighbor_selection(
         x,
         y,
         z,
@@ -527,17 +521,15 @@ def parallel_outlier_slope(
     b_high_signal = np.mean(_safe_log(dwi[x, y, z, b_high_shell]))
     b_low_signal = _safe_log(dwi[x, y, z, b_low_shell])
 
-    original_slope = np.abs(
-        (b_high_signal - b_low_signal) / (b_high - b_low)
+    original_slope = np.abs((b_high_signal - b_low_signal) / (b_high - b_low))
+
+    patch_high = _safe_log(dwi[xmin:xmax, ymin:ymax, zmin:zmax, :][..., b_high_shell]).reshape(
+        -1, np.sum(b_high_shell)
     )
 
-    patch_high = _safe_log(
-        dwi[xmin:xmax, ymin:ymax, zmin:zmax, :][..., b_high_shell]
-    ).reshape(-1, np.sum(b_high_shell))
-
-    patch_low = _safe_log(
-        dwi[xmin:xmax, ymin:ymax, zmin:zmax, :][..., b_low_shell]
-    ).reshape(-1, np.sum(b_low_shell))
+    patch_low = _safe_log(dwi[xmin:xmax, ymin:ymax, zmin:zmax, :][..., b_low_shell]).reshape(
+        -1, np.sum(b_low_shell)
+    )
 
     neighbor_high = patch_high[goodidx].mean(axis=1)
     neighbor_low = patch_low[goodidx]
@@ -545,9 +537,7 @@ def parallel_outlier_slope(
     if neighbor_high.size == 0:
         selected_slope = original_slope
     else:
-        neighbor_slopes = np.abs(
-            (neighbor_high[:, None] - neighbor_low) / (b_high - b_low)
-        )
+        neighbor_slopes = np.abs((neighbor_high[:, None] - neighbor_low) / (b_high - b_low))
 
         slope_std = np.nanstd(neighbor_slopes)
 
@@ -593,7 +583,7 @@ def db0restore_slope(
     ----------
     return_slope_maps : bool, default=True
         If True, return the original and replacement slope maps in addition to
-        the corrected DWI. 
+        the corrected DWI.
     Returns
     -------
         dwi_new, original_slope_map, restored_slope_map
@@ -655,11 +645,12 @@ def db0restore_slope(
     restored_slope_map[outinds[0], outinds[1], outinds[2]] = restored_slopes
 
     return dwi_new, original_slope_map, restored_slope_map
-  
-  
+
+
 # ============================================================================
 # Output utilities
 # =============================================================================
+
 
 def save_params(paramDict, niiex, model, outdir, format="nifti"):
     """
@@ -706,9 +697,7 @@ def save_params(paramDict, niiex, model, outdir, format="nifti"):
             transform = np.asarray(mif.transform, dtype=float)
 
             if transform.shape != (4, 4):
-                raise ValueError(
-                    f"Expected a 4x4 affine transform, got {transform.shape}"
-                )
+                raise ValueError(f"Expected a 4x4 affine transform, got {transform.shape}")
 
             affine = transform @ np.diag(voxel_sizes_4d)
 
@@ -720,7 +709,4 @@ def save_params(paramDict, niiex, model, outdir, format="nifti"):
             nib.save(nii, outpath.replace(".mif", ".nii"))
 
         else:
-            raise ValueError(
-                f"Unsupported output format: {format!r}. "
-                "Use 'mif' or 'nifti'."
-            )
+            raise ValueError(f"Unsupported output format: {format!r}. Use 'mif' or 'nifti'.")
