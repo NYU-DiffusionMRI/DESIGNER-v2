@@ -48,7 +48,7 @@ def run_mppca(args_extent, args_phase, args_shrinkage, args_algorithm, dwi_metad
 
     if args_extent:
         extent = args_extent
-        if type(extent) == str:
+        if isinstance(extent, str):
             extent = extent.split(",")
             extent = [int(i) for i in extent]
     else:
@@ -238,7 +238,7 @@ def run_degibbs(pf, pe_dir, orig_stride):
     print("...RPG degibbsing...")
     start_time = time.time()
 
-    n_cores = app.ARGS.n_cores
+    n_cores = app.ARGS.n_cores  # noqa: F841  # see #165
 
     print("Gibbs correction with parameters:")
     # print('phase-encoding direction = %s' % (pe_dir))
@@ -335,7 +335,7 @@ def run_degibbs_flexible(input_file, pf, pe_dir, orig_stride, output_prefix="wor
     print(f"...RPG degibbsing {output_prefix}...")
     start_time = time.time()
 
-    n_cores = app.ARGS.n_cores
+    n_cores = app.ARGS.n_cores  # noqa: F841  # see #165
 
     strides_orig = [x for x in orig_stride.split(",")]
     orient_orig = [abs(int(i)) for i in strides_orig]
@@ -700,7 +700,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     else:
         flag_variable_bshape = True
 
-    readout_time_per_volume = (
+    readout_time_per_volume = (  # noqa: F841  # see #165
         np.asarray(dwi_metadata.get("readout_time"))
         if dwi_metadata.get("readout_time") is not None
         else None
@@ -755,7 +755,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                         must use the -rpe_te argument to specify the PA echo time"
                     )
 
-                pa_bids = json.load(open(pa_bids_path))
+                pa_bids = json.loads(Path(pa_bids_path).read_text())
                 te_pa = float(pa_bids["echo_time"])
 
             if (te_pa > 1) and (min(echo_times_per_series) < 1):
@@ -1168,11 +1168,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                                     % (rpe_dir, str(i), rpeb0s_dir, str(i))
                                 )
                                 if i != 0:
-                                    rpelist = rpelist + " {}/rpeb0_{}.nii".format(
-                                        rpeb0s_dir, str(i)
-                                    )
+                                    rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
                                 else:
-                                    rpelist = "{}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                    rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
 
                             # rigid register to unbiased population template
                             run.command(
@@ -1300,11 +1298,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                                     % (rpe_dir, str(i), rpeb0s_dir, str(i))
                                 )
                                 if i != 0:
-                                    rpelist = rpelist + " {}/rpeb0_{}.nii".format(
-                                        rpeb0s_dir, str(i)
-                                    )
+                                    rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
                                 else:
-                                    rpelist = "{}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                    rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
                             # rigid register to unbiased population template
                             run.command(
                                 'population_template %s -type rigid -transformed_dir "%s"/transformed "%s"/template.nii '
@@ -1566,9 +1562,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                                 % (rpe_dir, str(i), rpeb0s_dir, str(i))
                             )
                             if i != 0:
-                                rpelist = rpelist + " {}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
                             else:
-                                rpelist = "{}/rpeb0_{}.nii".format(rpeb0s_dir, str(i))
+                                rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
                         # rigid register to unbiased population template
                         run.command(
                             'population_template "%s" -type rigid -transformed_dir "%s"/transformed "%s"/template.nii '
@@ -1857,7 +1853,7 @@ def run_b1correct(dwi_metadata):
     else:
         # b1 correction may still need to be done individually for each diffusion series ...
         miflist = []
-        for idx, i in enumerate(DWInlist):
+        for idx, _ in enumerate(DWInlist):
             cmd = 'mrconvert -coord 3 "%s" working.mif dwiprebc%s.mif' % (idxlist[idx], str(idx))
             run.command(cmd)
             cmd = "dwibiascorrect ants -bias biasfield%s.mif dwiprebc%s.mif dwibc%s.mif" % (
@@ -1956,7 +1952,7 @@ def run_rice_bias_correct(dwi_metadata):
         else:
             # handle multiple DWI series individually, then concatenate
             miflist = []
-            for idx, i in enumerate(DWInlist):
+            for idx, _ in enumerate(DWInlist):
                 run.command(
                     'mrconvert -coord 3 "%s" working.mif dwiprerc%s.mif' % (idxlist[idx], str(idx))
                 )
@@ -2012,9 +2008,9 @@ def run_normalization(dwi_metadata):
 
     print("...B0 Normalization...")
     if app.ARGS.normalize and not app.ARGS.b1correct:
-        if not len(DWInlist) == 1:
+        if len(DWInlist) != 1:
             miflist = []
-            for idx, i in enumerate(DWInlist):
+            for idx, _ in enumerate(DWInlist):
                 run.command(
                     "mrconvert -coord 3 "
                     + idxlist[idx]
@@ -2056,40 +2052,39 @@ def run_normalization(dwi_metadata):
                 DWImif = " ".join(nmlist)
             run.command("mrcat -axis 3 " + DWImif + " dwinm.mif")
             run.command("mrconvert -force dwinm.mif working.mif")
-    elif app.ARGS.normalize and app.ARGS.b1correct:
-        if not len(DWInlist) == 1:
-            for idx, i in enumerate(DWInlist):
-                run.command(
-                    "mrconvert -force -coord 3 "
-                    + idxlist[idx]
-                    + " working.mif dwiprenm"
-                    + str(idx)
-                    + ".mif"
-                )
-            nmlist = []
-            nmlist.append("dwiprenm0.mif")
-            for idx, i in enumerate(DWInlist[1:]):
-                run.command(
-                    "mrcalc -force biasfield0.mif biasfield"
-                    + str(idx + 1)
-                    + ".mif"
-                    + " -div ratio0to"
-                    + str(idx + 1)
-                    + ".mif"
-                )
-                run.command(
-                    "mrcalc -force dwiprenm"
-                    + str(idx + 1)
-                    + ".mif ratio0to"
-                    + str(idx + 1)
-                    + ".mif -mult dwinm"
-                    + str(idx + 1)
-                    + ".mif"
-                )
-                nmlist.append("dwinm" + str(idx + 1) + ".mif")
-                DWImif = " ".join(nmlist)
-            run.command("mrcat -axis 3 " + DWImif + " dwinm.mif")
-            run.command("mrconvert -force dwinm.mif working.mif")
+    elif app.ARGS.normalize and app.ARGS.b1correct and len(DWInlist) != 1:
+        for idx, _ in enumerate(DWInlist):
+            run.command(
+                "mrconvert -force -coord 3 "
+                + idxlist[idx]
+                + " working.mif dwiprenm"
+                + str(idx)
+                + ".mif"
+            )
+        nmlist = []
+        nmlist.append("dwiprenm0.mif")
+        for idx, _ in enumerate(DWInlist[1:]):
+            run.command(
+                "mrcalc -force biasfield0.mif biasfield"
+                + str(idx + 1)
+                + ".mif"
+                + " -div ratio0to"
+                + str(idx + 1)
+                + ".mif"
+            )
+            run.command(
+                "mrcalc -force dwiprenm"
+                + str(idx + 1)
+                + ".mif ratio0to"
+                + str(idx + 1)
+                + ".mif -mult dwinm"
+                + str(idx + 1)
+                + ".mif"
+            )
+            nmlist.append("dwinm" + str(idx + 1) + ".mif")
+            DWImif = " ".join(nmlist)
+        run.command("mrcat -axis 3 " + DWImif + " dwinm.mif")
+        run.command("mrconvert -force dwinm.mif working.mif")
 
 
 def run_eddy_quad():

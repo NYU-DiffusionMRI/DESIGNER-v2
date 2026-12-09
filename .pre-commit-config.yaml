@@ -1,0 +1,19 @@
+# Runs ruff on staged Python files before each commit.
+# Setup (once per clone/worktree): `uv run pre-commit install`
+# Run on everything manually:      `uv run pre-commit run --all-files`
+#
+# Local hooks call the ruff pinned in pyproject.toml / uv.lock (via `uv run`),
+# so the hook, CI and the editor always use the same ruff version.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]

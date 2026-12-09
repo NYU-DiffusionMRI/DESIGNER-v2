@@ -67,4 +67,14 @@
         "**/data/novikd01lab/**": true,
         "**/data/fieree01lab/**": true
     },
+    // Ruff (charliermarsh.ruff): format and sort imports on save.
+    // "fromEnvironment" uses the ruff pinned in uv.lock (.venv) instead of the extension's bundled copy.
+    "ruff.importStrategy": "fromEnvironment",
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.organizeImports.ruff": "explicit"
+        }
+    },
 }

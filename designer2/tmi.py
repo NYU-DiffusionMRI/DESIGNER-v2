@@ -219,7 +219,7 @@ def shell_counts(b):
     import numpy as np
 
     shells, counts = np.unique(np.round(b, 3), return_counts=True)
-    return dict(zip(shells.tolist(), counts.tolist()))
+    return dict(zip(shells.tolist(), counts.tolist(), strict=True))
 
 
 def usage(cmdline):  # pylint: disable=unused-variable
@@ -590,11 +590,11 @@ def execute():  # pylint: disable=unused-variable
     if app.ARGS.lmaxSH is not None:
         try:
             orders = [int(value) for value in app.ARGS.lmaxSH.split(",")]
-        except ValueError:
+        except ValueError as err:
             raise MRtrixError(
                 "-lmaxSH must be a nonnegative even integer or "
                 "comma-separated nonnegative even integers"
-            )
+            ) from err
         if any(order < 0 or order % 2 for order in orders):
             raise MRtrixError(
                 "-lmaxSH must be a nonnegative even integer or "
@@ -643,14 +643,14 @@ def execute():  # pylint: disable=unused-variable
         sh_description += " with nonnegative signal constraints"
     if rician_correction and not (tensor_requested or sh_requested):
         raise MRtrixError(f"-{sh_estimator} requires -DTI, -DKI, -WDKI, -SH or -SMI")
-    if rician_correction:
-        if not app.ARGS.sigma:
-            raise MRtrixError(f"-{sh_estimator} requires an explicit noise map via -sigma")
-    if app.ARGS.RicianSH_maxiter is not None:
-        if not app.ARGS.nonNeg or not sh_requested or app.ARGS.RicianSH_maxiter < 1:
-            raise MRtrixError(
-                "-RicianSH_maxiter requires -RicianExp -nonNeg with -SH/-SMI and a positive integer"
-            )
+    if rician_correction and not app.ARGS.sigma:
+        raise MRtrixError(f"-{sh_estimator} requires an explicit noise map via -sigma")
+    if app.ARGS.RicianSH_maxiter is not None and (
+        not app.ARGS.nonNeg or not sh_requested or app.ARGS.RicianSH_maxiter < 1
+    ):
+        raise MRtrixError(
+            "-RicianSH_maxiter requires -RicianExp -nonNeg with -SH/-SMI and a positive integer"
+        )
     if app.ARGS.gnc_format and not app.ARGS.gnc:
         raise MRtrixError("-gnc_format requires -gnc <field>")
 
@@ -871,7 +871,7 @@ def execute():  # pylint: disable=unused-variable
 
     if app.ARGS.fit_constraints:
         constraints = app.ARGS.fit_constraints
-        if type(constraints) == str:
+        if isinstance(constraints, str):
             constraints = constraints.split(",")
             constraints = [int(i) for i in constraints]
         else:
@@ -895,27 +895,23 @@ def execute():  # pylint: disable=unused-variable
     else:
         multi_te_beta = False
 
-    if len(set(dwi_metadata["bshape_per_volume"])) > 1:
-        if (app.ARGS.DTI) or (app.ARGS.DKI) or (app.ARGS.WDKI):
-            logger.info("Variable b-shape detected, filtering for LTE volumes.")
-            lte_idx = dwi_metadata["bshape_per_volume"] == 1
-            if np.sum(lte_idx) < 6:
-                logger.error(
-                    "Not enough LTE measurements for DTI/DKI.", extra={"lte_count": np.sum(lte_idx)}
-                )
-                raise MRtrixError("Not enough LTE measurements for DTI/DKI")
-            dwi = dwi_orig[:, :, :, lte_idx]
-            bval = bval_orig[lte_idx]
-            bvec = bvec_orig[:, lte_idx]
-            logger.info(
-                "Filtered DWI, bval, and bvec for LTE volumes.", extra={"dwi_shape": dwi.shape}
+    if len(set(dwi_metadata["bshape_per_volume"])) > 1 and (
+        app.ARGS.DTI or app.ARGS.DKI or app.ARGS.WDKI
+    ):
+        logger.info("Variable b-shape detected, filtering for LTE volumes.")
+        lte_idx = dwi_metadata["bshape_per_volume"] == 1
+        if np.sum(lte_idx) < 6:
+            logger.error(
+                "Not enough LTE measurements for DTI/DKI.", extra={"lte_count": np.sum(lte_idx)}
             )
+            raise MRtrixError("Not enough LTE measurements for DTI/DKI")
+        dwi = dwi_orig[:, :, :, lte_idx]
+        bval = bval_orig[lte_idx]
+        bvec = bvec_orig[:, lte_idx]
+        logger.info("Filtered DWI, bval, and bvec for LTE volumes.", extra={"dwi_shape": dwi.shape})
 
     # moved outside DTI loop, to work with multi-TE max b as well
-    if app.ARGS.maxb_dti:
-        maxb_dti = float(app.ARGS.maxb_dti)
-    else:
-        maxb_dti = 1.5
+    maxb_dti = float(app.ARGS.maxb_dti) if app.ARGS.maxb_dti else 1.5
 
     if len(set(dwi_metadata["echo_time_per_volume"])) == 1:
         logger.info("Single echo time detected.")
@@ -1049,15 +1045,9 @@ def execute():  # pylint: disable=unused-variable
             # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
             # dir = mat['dir']
 
-            if not app.ARGS.akc_lowerlim:
-                akc_lowerlim = 0
-            else:
-                akc_lowerlim = int(app.ARGS.akc_lowerlim)
+            akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
 
-            if not app.ARGS.akc_upperlim:
-                akc_upperlim = 10
-            else:
-                akc_upperlim = int(app.ARGS.akc_upperlim)
+            akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
 
             if not (app.ARGS.DKI or app.ARGS.WDKI):
                 logger.error("AKC Outlier detection must be accompanied by DKI option")
@@ -1115,7 +1105,6 @@ def execute():  # pylint: disable=unused-variable
             # print("============AKC mask============")
             outlier_inds = np.array(np.where(mask > 0))
             # n=np.shape(outlier_inds)[-1]
-            dwi_norm = abs(dwi_dki) / np.amax(dwi_dki, axis=(0, 1, 2))
             akc_mask_new = akc_out(outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3)
 
             outlier_mask = {}
@@ -1130,15 +1119,9 @@ def execute():  # pylint: disable=unused-variable
 
             # =======================================d-b0restore=======================================
             print("==============d-b0restore==============")
-            if not app.ARGS.percentile:
-                percentile = 10
-            else:
-                percentile = int(app.ARGS.percentile)
+            percentile = int(app.ARGS.percentile) if app.ARGS.percentile else 10
 
-            if not app.ARGS.kernel:
-                kernel = 5
-            else:
-                kernel = int(app.ARGS.kernel)
+            kernel = int(app.ARGS.kernel) if app.ARGS.kernel else 5
 
             # Restore b=0 using the current fitted diffusion tensor.
             restore_result = _apply_db0restore(
@@ -1198,7 +1181,6 @@ def execute():  # pylint: disable=unused-variable
             xx = np.shape(mask)[0]
             yy = np.shape(mask)[1]
             zz = np.shape(mask)[2]
-            dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
             akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
             for i in range(np.shape(akc_d)[0]):
                 akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1221,27 +1203,23 @@ def execute():  # pylint: disable=unused-variable
             # akc_dirs_mask[np.where(akc_dirs_mask>0) and np.where(akc_dirs_temp>1)]=0
 
             noutlier = np.sum(akc_mask)
-            c = np.sum(akc_mask) + 1
             count = 0
             improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
-            print("Number of outliers: {}".format(np.sum(mask)))
+            print(f"Number of outliers: {np.sum(mask)}")
 
             # ==========================iteration===========================
-            if app.ARGS.thresh_criteria:
-                thresh = float(app.ARGS.thresh_criteria)
-            else:
-                thresh = 0.05
+            thresh = float(app.ARGS.thresh_criteria) if app.ARGS.thresh_criteria else 0.05
 
             if improve > thresh:
                 print(f"{improve} > {thresh}")
 
             while np.any(akc_mask):
                 count = count + 1
-                print("iteration {}".format(count))
+                print(f"iteration {count}")
                 noutlier0 = np.sum(akc_mask)
 
                 # iterate b0-restore
-                print("Start correction {}".format(count))
+                print(f"Start correction {count}")
                 dwi_new = _apply_db0restore(
                     "slope",
                     akc_mask,
@@ -1274,7 +1252,6 @@ def execute():  # pylint: disable=unused-variable
                 akc_mask_copy = akc_mask.copy()
 
                 # akc mask
-                dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
                 akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
                 for i in range(np.shape(akc_d)[0]):
                     akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1313,11 +1290,11 @@ def execute():  # pylint: disable=unused-variable
                 akc_mask = akc_mask.astype(bool)
                 noutlier = np.sum(akc_mask)
                 improve = (noutlier0 - noutlier) / noutlier0
-                print("nOutlier {}".format(np.sum(akc_mask)))
+                print(f"nOutlier {np.sum(akc_mask)}")
                 # print('{} > {}'.format(improve, thresh))
 
                 logger.info(
-                    "Outlier correction iteration {}".format(count),
+                    f"Outlier correction iteration {count}",
                     extra={"num_outliers": str(np.sum(akc_mask))},
                 )
                 if improve < thresh:
@@ -1344,7 +1321,7 @@ def execute():  # pylint: disable=unused-variable
             # save new b0
             newdwi = {}
             b0_idx = np.where(bval_dki < 0.01)[0]
-            np.savetxt("{}/b0_indices.txt".format(outdir), b0_idx, fmt="%d")
+            np.savetxt(f"{outdir}/b0_indices.txt", b0_idx, fmt="%d")
             newdwi["b0"] = dwi_new[:, :, :, b0_idx]
             save_params(newdwi, mif, model="dki", outdir=outdir)
 
@@ -1395,15 +1372,9 @@ def execute():  # pylint: disable=unused-variable
                 logger.error("AKC Outlier detection must be accompanied by DKI option")
                 raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
             else:
-                if not app.ARGS.akc_lowerlim:
-                    akc_lowerlim = 0
-                else:
-                    akc_lowerlim = int(app.ARGS.akc_lowerlim)
+                akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
 
-                if not app.ARGS.akc_upperlim:
-                    akc_upperlim = 10
-                else:
-                    akc_upperlim = int(app.ARGS.akc_upperlim)
+                akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
                 akc_mask, akc_d = dki.outlierdetection(
                     dt_dki, mask, dir, akc_lowerlim, akc_upperlim
                 )
@@ -1458,15 +1429,9 @@ def execute():  # pylint: disable=unused-variable
                 logger.error("AKC Outlier detection must be accompanied by DKI option")
                 raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
             else:
-                if not app.ARGS.akc_lowerlim:
-                    akc_lowerlim = 0
-                else:
-                    akc_lowerlim = int(app.ARGS.akc_lowerlim)
+                akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
 
-                if not app.ARGS.akc_upperlim:
-                    akc_upperlim = 10
-                else:
-                    akc_upperlim = int(app.ARGS.akc_upperlim)
+                akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
                 akc_mask, akc_d = dki.outlierdetection(
                     dt_dki, mask, dir, akc_lowerlim, akc_upperlim
                 )
@@ -1545,7 +1510,7 @@ def execute():  # pylint: disable=unused-variable
             uB = np.unique(B)
             trace = np.zeros((rdwi.shape[1], uB.shape[0]))
             for ib in range(0, uB.shape[0]):
-                t = np.where(B == uB[ib])[0]
+                t = np.where(uB[ib] == B)[0]
                 indices = np.where(t < rdwi.shape[0])
                 t = t[indices]
                 masked_data = np.ma.masked_where(rdwi[t, :] <= 0.1, rdwi[t, :])
@@ -1735,15 +1700,9 @@ def execute():  # pylint: disable=unused-variable
                     # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
                     # dir = mat['dir']
 
-                    if not app.ARGS.akc_lowerlim:
-                        akc_lowerlim = 0
-                    else:
-                        akc_lowerlim = int(app.ARGS.akc_lowerlim)
+                    akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
 
-                    if not app.ARGS.akc_upperlim:
-                        akc_upperlim = 10
-                    else:
-                        akc_upperlim = int(app.ARGS.akc_upperlim)
+                    akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
 
                     if not (app.ARGS.DKI or app.ARGS.WDKI):
                         logger.error("AKC Outlier detection must be accompanied by DKI option")
@@ -1789,7 +1748,6 @@ def execute():  # pylint: disable=unused-variable
                     # print("============AKC mask============")
                     outlier_inds = np.array(np.where(mask > 0))
                     # n=np.shape(outlier_inds)[-1]
-                    dwi_norm = abs(dwi_dki) / np.amax(dwi_dki, axis=(0, 1, 2))
                     akc_mask_new = akc_out(
                         outlier_inds, akc_mask_tmp, akc_dirs, rk, md, fa, n_cores=-3
                     )
@@ -1806,15 +1764,9 @@ def execute():  # pylint: disable=unused-variable
 
                     # =======================================d-b0restore=======================================
                     print("==============d-b0restore==============")
-                    if not app.ARGS.percentile:
-                        percentile = 10
-                    else:
-                        percentile = int(app.ARGS.percentile)
+                    percentile = int(app.ARGS.percentile) if app.ARGS.percentile else 10
 
-                    if not app.ARGS.kernel:
-                        kernel = 5
-                    else:
-                        kernel = int(app.ARGS.kernel)
+                    kernel = int(app.ARGS.kernel) if app.ARGS.kernel else 5
 
                     # Restore b=0 for this echo time.
                     dwi_new = _apply_db0restore(
@@ -1872,7 +1824,6 @@ def execute():  # pylint: disable=unused-variable
                     xx = np.shape(mask)[0]
                     yy = np.shape(mask)[1]
                     zz = np.shape(mask)[2]
-                    dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
                     akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
                     for i in range(np.shape(akc_d)[0]):
                         akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1887,28 +1838,24 @@ def execute():  # pylint: disable=unused-variable
                     akc_mask = akc_mask.astype(bool)
 
                     noutlier = np.sum(akc_mask)
-                    c = np.sum(akc_mask) + 1
                     count = 0
                     improve = np.round((noutlier0 - noutlier) / noutlier0, 3) if noutlier0 else 0.0
-                    print("Number of outliers: {}".format(np.sum(mask)))
+                    print(f"Number of outliers: {np.sum(mask)}")
 
                     # # ====================================iteration===================================
                     # iteration
-                    if app.ARGS.thresh_criteria:
-                        thresh = float(app.ARGS.thresh_criteria)
-                    else:
-                        thresh = 0.05
+                    thresh = float(app.ARGS.thresh_criteria) if app.ARGS.thresh_criteria else 0.05
 
                     if improve > thresh:
-                        print("{} > {}".format(improve, thresh))
+                        print(f"{improve} > {thresh}")
 
                     while np.any(akc_mask):
                         count = count + 1
-                        print("iteration {}".format(count))
+                        print(f"iteration {count}")
                         noutlier0 = np.sum(akc_mask)
 
                         # iterate b0-restore
-                        print("Start correction {}".format(count))
+                        print(f"Start correction {count}")
                         dwi_new = _apply_db0restore(
                             "slope",
                             akc_mask,
@@ -1939,7 +1886,6 @@ def execute():  # pylint: disable=unused-variable
                         akc_mask_copy = akc_mask.copy()
 
                         # akc mask
-                        dwi_norm = abs(dwi_new) / np.amax(dwi_new, axis=(0, 1, 2))
                         akc_dirs = np.zeros((xx, yy, zz, np.shape(akc_d)[0]))
                         for i in range(np.shape(akc_d)[0]):
                             akc_dirs[:, :, :, i] = vectorize(akc_d[i, :], mask).reshape(
@@ -1964,11 +1910,11 @@ def execute():  # pylint: disable=unused-variable
                         akc_mask = akc_mask.astype(bool)
                         noutlier = np.sum(akc_mask)
                         improve = (noutlier0 - noutlier) / noutlier0
-                        print("nOutlier {}".format(np.sum(akc_mask)))
+                        print(f"nOutlier {np.sum(akc_mask)}")
                         # print('{} > {}'.format(improve, thresh))
 
                         logger.info(
-                            "Outlier correction iteration {} for TE={}".format(count, te),
+                            f"Outlier correction iteration {count} for TE={te}",
                             extra={"num_outliers": str(np.sum(akc_mask))},
                         )
                         if improve < thresh:
@@ -1991,7 +1937,7 @@ def execute():  # pylint: disable=unused-variable
                     # save new b0
                     newdwi = {}
                     b0_idx = np.where(bval_dki < 0.01)[0]
-                    np.savetxt("{}/b0_indices.txt".format(outdir), b0_idx, fmt="%d")
+                    np.savetxt(f"{outdir}/b0_indices.txt", b0_idx, fmt="%d")
                     newdwi["b0"] = dwi_new[:, :, :, b0_idx]
                     save_params(newdwi, mif, model="dki", outdir=outdir)
 
@@ -2019,7 +1965,7 @@ def execute():  # pylint: disable=unused-variable
                     save_params(outlier_mask, mif, model="dki", outdir=outdir)
 
                     logger.info(
-                        "b0-restore AKC outlier post-processing completed for TE={}.".format(te),
+                        f"b0-restore AKC outlier post-processing completed for TE={te}.",
                         extra={"num_outliers": str(np.sum(akc_mask))},
                     )
                 else:
@@ -2038,15 +1984,9 @@ def execute():  # pylint: disable=unused-variable
                 mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
                 dir = mat["dirs"]
 
-                if not app.ARGS.akc_lowerlim:
-                    akc_lowerlim = 0
-                else:
-                    akc_lowerlim = int(app.ARGS.akc_lowerlim)
+                akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
 
-                if not app.ARGS.akc_upperlim:
-                    akc_upperlim = 10
-                else:
-                    akc_upperlim = int(app.ARGS.akc_upperlim)
+                akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
 
                 if not (app.ARGS.DKI or app.ARGS.WDKI):
                     logger.error(
@@ -2112,15 +2052,9 @@ def execute():  # pylint: disable=unused-variable
                     logger.error("AKC Outlier detection must be accompanied by DKI option")
                     raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
                 else:
-                    if not app.ARGS.akc_lowerlim:
-                        akc_lowerlim = 0
-                    else:
-                        akc_lowerlim = int(app.ARGS.akc_lowerlim)
+                    akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
 
-                    if not app.ARGS.akc_upperlim:
-                        akc_upperlim = 10
-                    else:
-                        akc_upperlim = int(app.ARGS.akc_upperlim)
+                    akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
                     akc_mask, akc_d = dki.outlierdetection(
                         dt_dki, mask, dir, akc_lowerlim, akc_upperlim
                     )
@@ -2194,7 +2128,7 @@ def execute():  # pylint: disable=unused-variable
                 rdwi[~np.isfinite(rdwi)] = np.finfo(float).eps
                 rdwi[rdwi <= 0] = np.finfo(float).eps
                 for ib in range(0, uB.shape[0]):
-                    t = np.where(B == uB[ib])[0]
+                    t = np.where(uB[ib] == B)[0]
                     indices = np.where(t < rdwi.shape[0])
                     t = t[indices]
                     masked_data = np.ma.masked_where(rdwi[t, :] <= 0.1, rdwi[t, :])
@@ -2362,7 +2296,7 @@ def execute():  # pylint: disable=unused-variable
 
             if app.ARGS.compartments:
                 compartments = app.ARGS.compartments
-                if type(compartments) == str:
+                if isinstance(compartments, str):
                     compartments = compartments.split(",")
                     compartments = [str(i) for i in compartments]
                 else:

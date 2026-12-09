@@ -17,7 +17,7 @@ def vectorize(image, mask):
         n = image.shape[0]
         s = np.zeros((mask.shape[0], mask.shape[1], mask.shape[2], n), order="F")
         for i in range(0, n):
-            dummy = np.zeros((mask.shape))
+            dummy = np.zeros(mask.shape)
             dummy[mask] = image[i, :]
             s[:, :, :, i] = dummy
 

@@ -83,7 +83,7 @@ def _blas_uncap():
         yield
 
 
-class SMI(object):
+class SMI:
     def __init__(
         self,
         bval,
@@ -247,7 +247,7 @@ class SMI(object):
         if b0_for_sigma_flag is not None:
             std_dev = dwi[:, :, :, b0_for_sigma_flag].std(axis=-1)
             self.sigma = snd.gaussian_filter(std_dev, sigma=1)
-            warnings.warn("sigma was not an input (not recommended)")
+            warnings.warn("sigma was not an input (not recommended)", stacklevel=2)
 
     def set_bvals_bvecs(self, bval, bvec, beta=None):
         """
@@ -280,8 +280,8 @@ class SMI(object):
                 self.beta[self.b < 0.05] = 1
             else:
                 self.beta[self.b < 50] = 1
-        except:
-            raise Exception("mismatch between input bshape and gradients, please check")
+        except Exception as err:
+            raise Exception("mismatch between input bshape and gradients, please check") from err
 
         if not self.merge_distance:
             if self.flag_microstructure_units:
@@ -378,12 +378,11 @@ class SMI(object):
             * (self.ub_training[4] - self.lb_training[4])
             + self.lb_training[4]
         )
-        keep = 1 > (f + f_fw)
+        keep = (f + f_fw) < 1
         f = f[keep]
         f = f[: self.n_training]
         f_fw = f_fw[keep]
         f_fw = f_fw[: self.n_training]
-        f_extra = 1 - f - f_fw
 
         # diffusivities
         Da = (
@@ -885,10 +884,7 @@ class SMI(object):
         n_dirs = table_4d[2, :]
         l_max = np.zeros(table_4d.shape[1])
 
-        if max(b) < 100:
-            b_micro_units = b
-        else:
-            b_micro_units = b / 1000
+        b_micro_units = b if max(b) < 100 else b / 1000
 
         for i in range(len(b_micro_units)):
             if abs(beta[i]) < 0.1 or b_micro_units[i] < 0.1:
@@ -1152,7 +1148,6 @@ class SMI(object):
             f = 1 - f_fw
 
         s0 = np.ones((len(f), 1))
-        f_extra = 1 - f - f_fw
 
         kernel_params = np.hstack((s0, f, self.prior[:, 1:4], f_fw, self.prior[:, 5:]))
         shells = self.table_4d[[0, 1, 3], :]
@@ -1435,7 +1430,7 @@ class SMI(object):
         y_lm_matrix = self.get_even_sh(self.dirs, lmax)
         if lmax == 0:
             plm = np.nan
-            warnings.warn("plm will not be estimated since only S0 is estimated")
+            warnings.warn("plm will not be estimated since only S0 is estimated", stacklevel=2)
         else:
             dwi_norm = self.vectorize(dwi, self.mask)
             kernel = self.vectorize(kernel, self.mask)
@@ -1535,8 +1530,8 @@ class SMI(object):
         epsilon_all = np.zeros(n_odfs)
         plm_rect_all = np.zeros((n_lm, n_odfs))
 
-        for i in range(n_odfs):
-            objfun = lambda epsilon, leb_weights, y_lm_n, plm: abs(
+        def objfun(epsilon, leb_weights, y_lm_n, plm):
+            return abs(
                 leb_weights
                 @ (
                     abs(y_lm_n @ np.hstack((1 / np.sqrt(4 * np.pi), plm)) - epsilon)
@@ -1544,6 +1539,8 @@ class SMI(object):
                     - epsilon
                 )
             )
+
+        for i in range(n_odfs):
             epsilon_all[i] = sco.fmin(
                 func=objfun, x0=0.1, ftol=1e-5, maxiter=1000, args=(leb_weights, y_lm_n, plm[:, i])
             )
@@ -1564,9 +1561,9 @@ class SMI(object):
 
         plm_rect = plm_rect_all
         if lmax == 2:
-            pl_rect = np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T
+            pl_rect = np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T  # noqa: F841  # see #165
         elif lmax == 4:
-            pl_rect = np.stack(
+            pl_rect = np.stack(  # noqa: F841  # see #165
                 (
                     np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T,
                     np.sqrt(np.sum(plm_rect[5:14, :] ** 2, axis=3)).T,
@@ -1574,7 +1571,7 @@ class SMI(object):
                 axis=0,
             )
         elif lmax == 6:
-            pl_rect = np.stack(
+            pl_rect = np.stack(  # noqa: F841  # see #165
                 (
                     np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T,
                     np.sqrt(np.sum(plm_rect[5:14, :] ** 2, axis=3)).T,
@@ -1583,7 +1580,7 @@ class SMI(object):
                 axis=0,
             )
         elif lmax == 8:
-            pl_rect = np.stack(
+            pl_rect = np.stack(  # noqa: F841  # see #165
                 (
                     np.sqrt(np.sum(plm_rect[:5, :] ** 2, axis=3)).T,
                     np.sqrt(np.sum(plm_rect[5:14, :] ** 2, axis=3)).T,

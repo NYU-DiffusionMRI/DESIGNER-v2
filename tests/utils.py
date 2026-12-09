@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Optional, Union
 
 import nibabel as nib
 import numpy as np
@@ -20,7 +19,7 @@ def assert_stats(
     expected_stats: StatsDict,
     *,
     tol_profile: ToleranceProfile,
-    context: Union[DWIStage, DiffusionModelType],
+    context: DWIStage | DiffusionModelType,
 ):
     """
     Assert that two StatsDicts are approximately equal for each ROI using tolerances.
@@ -74,8 +73,8 @@ def assert_stats(
 
 
 def create_binary_mask_from_fa(
-    fa: Union[Path, Nifti1Image],
-    brain_mask: Optional[Union[Path, Nifti1Image]] = None,
+    fa: Path | Nifti1Image,
+    brain_mask: Path | Nifti1Image | None = None,
     threshold: float = 0.3,
 ) -> Nifti1Image:
     """

@@ -40,7 +40,7 @@ _dtdict = {
 _dtdict_inv = {v: k for k, v in _dtdict.items()}
 
 
-class Image(object):
+class Image:
     """
     Lightweight wrapper class that stores MRtrix images in numpy ndarray objects.
 
@@ -55,7 +55,7 @@ class Image(object):
       shape, ndim, dtype, size, strides, nbytes
     """
 
-    def __init__(self, data=None, vox=(), transform=np.eye(4), grad=None, comments=None):
+    def __init__(self, data=None, vox=(), transform=np.eye(4), grad=None, comments=None):  # noqa: B008  # see #168
         self.data = data
         self.vox = vox
         self.transform = transform
@@ -115,16 +115,16 @@ class Image(object):
         is_gz = False
         if memmap:
             if is_gz:
-                raise IOError("memory mapping of .mif.gz files is not supported")
+                raise OSError("memory mapping of .mif.gz files is not supported")
             if header_only:
-                raise IOError("memory mapping and header_only are mutually exclusive")
+                raise OSError("memory mapping and header_only are mutually exclusive")
         if filename.endswith(".mif"):
             ofun = open
         elif filename.endswith(".mif.gz"):
             ofun = gzip.open
             is_gz = True
         else:
-            raise IOError("file extension not supported: " + str(filename))
+            raise OSError("file extension not supported: " + str(filename))
         # read image header
         with ofun(filename, "rt", encoding="latin-1") as f:
             fl = ""
@@ -184,7 +184,7 @@ class Image(object):
         if self.data is None:
             raise RuntimeError("Image data not set.")
         if not filename.endswith(".mif"):
-            raise IOError("only .mif file type supported for writing")
+            raise OSError("only .mif file type supported for writing")
         # write image header
         with open(filename, "w", encoding="latin-1") as f:
             f.write("mrtrix image\n")
@@ -204,7 +204,7 @@ class Image(object):
             f.flush()
             offset = f.tell() + 13
             offset += int(np.floor(np.log10(offset))) + 1
-            f.write("file: . {:d}\n".format(offset))
+            f.write(f"file: . {offset:d}\n")
             f.write("END\n")
             f.flush()
         # write image data
@@ -213,7 +213,7 @@ class Image(object):
         return self
 
     def _layout_to_strides(self, layout, size, dtype):
-        strides = [0 for l in layout]
+        strides = [0 for _ in layout]
         stride, offset = int(dtype.itemsize), 0
         for dim in sorted(range(len(layout)), key=lambda k: int(layout[k][1:])):
             if layout[dim][0] == "-":
@@ -237,10 +237,7 @@ class Image(object):
             fmt = ",".join([precision] * len(a))
             return fmt % tuple(a)
         if precision is None:
-            if isinstance(a, np.ndarray):
-                precision = np.finfo(a.dtype).precision
-            else:
-                precision = 16
+            precision = np.finfo(a.dtype).precision if isinstance(a, np.ndarray) else 16
         elif not isinstance(precision, int) or precision < 0:
             raise ValueError("precision needs to be non-negative integer, got " + str(precision))
         return ",".join(["%." + str(precision) + "g"] * len(a)) % tuple(a)
@@ -251,10 +248,7 @@ class Image(object):
         if a.ndim != 2:
             raise ValueError("require 2D array, got array of shape " + str(a.shape))
         if precision is None:
-            if isinstance(a, np.ndarray):
-                precision = np.finfo(a.dtype).precision
-            else:
-                precision = 16
+            precision = np.finfo(a.dtype).precision if isinstance(a, np.ndarray) else 16
         elif not isinstance(precision, int) or precision < 0:
             raise ValueError("precision needs to be non-negative integer, got " + str(precision))
         fmt = [",".join(["%." + str(precision) + "g"] * a.shape[1])] * a.shape[0]

@@ -10,7 +10,7 @@ from tests.types import DiffusionModelType, DWIStage, StatsDict, ToleranceProfil
 from tests.utils import assert_stats
 
 # D1 MESO non-square without BIDS benchmark is the same as the one with BIDS.
-ground_truth = json.load(open("tests/benchmark/D1_meso_nonsquare.json"))
+ground_truth = json.loads(Path("tests/benchmark/D1_meso_nonsquare.json").read_text())
 
 test_dir = Path("tests/")
 data_dir = test_dir / "data/D1/"

@@ -539,8 +539,6 @@ def parallel_outlier_slope(
     else:
         neighbor_slopes = np.abs((neighbor_high[:, None] - neighbor_low) / (b_high - b_low))
 
-        slope_std = np.nanstd(neighbor_slopes)
-
         # Preserve the newer, less restrictive slope criterion:
         # include neighbors > or = the outlier slope.
         eligible = neighbor_slopes >= original_slope
@@ -619,7 +617,7 @@ def db0restore_slope(
         for i in tqdm(range(outinds.shape[1]))
     )
 
-    restored_values, original_slopes, restored_slopes = zip(*results)
+    restored_values, original_slopes, restored_slopes = zip(*results, strict=True)
 
     restored_values = np.asarray(restored_values)
     original_slopes = np.asarray(original_slopes)

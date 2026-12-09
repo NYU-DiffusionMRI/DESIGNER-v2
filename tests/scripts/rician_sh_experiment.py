@@ -86,7 +86,7 @@ def experiment(root, repeats=128, reuse=False):
             weights @ eval_legendre(2, orientations[:, 2]),
             weights @ eval_legendre(4, orientations[:, 2]),
         ]
-        for key, val in zip(truth, values):
+        for key, val in zip(truth, values, strict=True):
             truth[key].append(float(val))
     shape = (snrs.size, len(params), repeats)
     s0 = 1000.0
@@ -192,7 +192,7 @@ def experiment(root, repeats=128, reuse=False):
     ]
     for metric in ["bias", "rmse"]:
         fig, axes = plt.subplots(2, 4, figsize=(15, 7), constrained_layout=True)
-        for ax, key in zip(axes.flat, truth):
+        for ax, key in zip(axes.flat, truth, strict=False):
             for method, color, label in methods:
                 selected = [
                     r
@@ -225,7 +225,7 @@ def experiment(root, repeats=128, reuse=False):
         plt.close(fig)
     selected = [r for r in rows if r["map"] == "rotinvs_smi.nii" and r["channel"] in (1, 2, 3)]
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), constrained_layout=True)
-    for ax, ch in zip(axes, [1, 2, 3]):
+    for ax, ch in zip(axes, [1, 2, 3], strict=True):
         for method, color, label in methods:
             v = [r for r in selected if r["channel"] == ch and r["method"] == method]
             ax.plot(

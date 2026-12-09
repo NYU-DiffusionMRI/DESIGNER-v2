@@ -1,7 +1,18 @@
 #!/usr/bin/env python3
 
-from lib.designer_func_wrappers import *
-from lib.designer_input_utils import *
+from lib.designer_func_wrappers import (
+    create_brainmask,
+    run_ants_moco,
+    run_b1correct,
+    run_degibbs_flexible,
+    run_eddy,
+    run_eddy_quad,
+    run_mppca,
+    run_normalization,
+    run_patch2self,
+    run_pre_align,
+)
+from lib.designer_input_utils import convert_input_data, create_shell_table, get_input_info
 from lib.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 
 
@@ -380,7 +391,7 @@ def execute():  # pylint: disable=unused-variable
         rpe_bvec = base + ".bvec"
         rpe_json = base + ".json"
 
-        rpe_metadata = get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
+        get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
 
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner
@@ -441,10 +452,7 @@ def execute():  # pylint: disable=unused-variable
 
     # denoising
     if app.ARGS.denoise:
-        if app.ARGS.phase:
-            phasepath = "phase.nii"
-        else:
-            phasepath = None
+        phasepath = "phase.nii" if app.ARGS.phase else None
 
         # by default perform mppca denoising with optional phase denoising for complex data
         run_mppca(app.ARGS.extent, phasepath, app.ARGS.shrinkage, app.ARGS.algorithm, dwi_metadata)

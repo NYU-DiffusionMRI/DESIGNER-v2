@@ -20,7 +20,10 @@ def test_explicit_order_recovers_analytic_invariants_without_training(monkeypatc
     _, directions = protocol()
     directions = directions[6:96]
     amplitudes = [0.6, 0.12, 0.08, 0.04]
-    clean = sum(a * eval_legendre(l, directions[:, 2]) for l, a in zip(range(0, 7, 2), amplitudes))
+    clean = sum(
+        a * eval_legendre(l, directions[:, 2])
+        for l, a in zip(range(0, 7, 2), amplitudes, strict=True)
+    )
     measured = rice.mean(clean / 0.2) * 0.2 if rician else clean
     dwi = np.stack([measured, np.full_like(measured, np.nan)]).reshape(2, 1, 1, -1)
     mask = np.array([True, False]).reshape(2, 1, 1)
@@ -44,7 +47,7 @@ def test_explicit_order_recovers_analytic_invariants_without_training(monkeypatc
             lmax=6,
         )
     ]
-    for l, a in zip(range(0, 7, 2), amplitudes):
+    for l, a in zip(range(0, 7, 2), amplitudes, strict=True):
         assert images[f"S{l}"].shape == (2, 1, 1, 1)
         np.testing.assert_allclose(images[f"S{l}"][0, 0, 0, 0], a / (2 * l + 1), atol=2e-7)
         assert images[f"S{l}"][1, 0, 0, 0] == 0

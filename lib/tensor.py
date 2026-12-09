@@ -6,13 +6,14 @@ import numpy as np
 import scipy.io as sio
 import scipy.linalg as scl
 from joblib import Parallel, delayed
+from numba import njit, prange
 from scipy.ndimage import gaussian_filter, zoom
 from tqdm import tqdm
 
 from lib.mpunits import vectorize
 
 
-class TensorFitting(object):
+class TensorFitting:
     def __init__(self, grad, n_cores):
         self.grad = grad
         self.n_cores = n_cores
@@ -180,8 +181,8 @@ class TensorFitting(object):
                 prob = cp.Problem(objective, constraints)
                 _ = prob.solve()
                 dt = x.value.squeeze()
-        except:
-            dt = np.zeros((b.shape[1]))
+        except Exception:
+            dt = np.zeros(b.shape[1])
 
         return dt
 
@@ -244,7 +245,8 @@ class TensorFitting(object):
         values, vectors = zip(
             *Parallel(n_jobs=self.n_cores, prefer="processes")(
                 delayed(self.dti_tensor_params)(DT[:, :, i]) for i in inputs
-            )
+            ),
+            strict=True,
         )
         values = np.reshape(np.abs(values), (nvox, 3))
         vectors = np.reshape(vectors, (nvox, 3, 3))
@@ -293,7 +295,8 @@ class TensorFitting(object):
                     *Parallel(n_jobs=self.n_cores, prefer="processes")(
                         delayed(self.dki_tensor_params)(vectors[i, :, 0], dt[:, i], fit_w=True)
                         for i in inputs
-                    )
+                    ),
+                    strict=True,
                 )
                 ak = np.reshape(ak, (nvox))
                 rk = np.reshape(rk, (nvox))
@@ -306,7 +309,8 @@ class TensorFitting(object):
                     *Parallel(n_jobs=self.n_cores, prefer="processes")(
                         delayed(self.dki_tensor_params)(vectors[i, :, 0], dt[:, i], fit_w=False)
                         for i in inputs
-                    )
+                    ),
+                    strict=True,
                 )
                 ak = np.reshape(ak, (nvox))
                 rk = np.reshape(rk, (nvox))
@@ -609,7 +613,7 @@ class TensorFitting(object):
     def outlierdetection(self, dt, mask, dir, akc_lowerlim, akc_upperlim):
 
         nvxls = dt.shape[1]
-        akc_mask = np.zeros((nvxls))
+        akc_mask = np.zeros(nvxls)
         # nblocks = 200
         nblocks = 4
 
@@ -627,7 +631,7 @@ class TensorFitting(object):
                 )
                 for i in range(1, nblocks + 1)
             )
-        except:
+        except Exception:
             N = 1000
             akc_mask = Parallel(n_jobs=8)(
                 delayed(self.compute_outliers)(
@@ -648,7 +652,7 @@ class TensorFitting(object):
                 )
                 for i in range(1, nblocks + 1)
             )
-        except:
+        except Exception:
             N = 1000
             akc_d = Parallel(n_jobs=8)(
                 delayed(self.akc_dirs)(
@@ -971,13 +975,13 @@ class TensorFitting(object):
 
         # first identify and remove outliers in dt
         if flag_dti:
-            outlier_range = (1, 99)
+            outlier_range = (1, 99)  # noqa: F841  # see #165
             all_tinds = np.arange(6)
             trace = [0, 3, 5]
             nontrace = np.delete(all_tinds, trace)
             DD, WT = self.create_dw_tensors(dt, order=2)
         else:
-            outlier_range = (5, 95)
+            outlier_range = (5, 95)  # noqa: F841  # see #165
             all_tinds = np.arange(21)
             trace = [0, 3, 5, 6, 9, 11, 16, 18, 20]
             nontrace = np.delete(all_tinds, trace)
@@ -1064,7 +1068,6 @@ class TensorFitting(object):
 
         # print('PR')
         # compress the training data for speed
-        npars = 15
         x = np.log(s_training)
         # u,s,v = np.linalg.svd((x - x.mean()) / x.std(), full_matrices=False)
         # reduced_dim = v[:,npars:]
@@ -1105,16 +1108,12 @@ class TensorFitting(object):
         # import pdb; pdb.set_trace()
 
         dt_poly[~np.isfinite(dt_poly)] = 0
-        s0_poly = dt_poly[0, :]
         dt_poly = dt_poly[1:, :]
         D_apprSq = 1 / (np.sum(dt_poly[(0, 3, 5), :], axis=0) / 3) ** 2
         if not flag_dti:
             dt_poly[6:, :] *= np.tile(D_apprSq, (15, 1))
 
         return dt_poly
-
-
-from numba import njit, prange
 
 
 @njit(parallel=True, fastmath=True)

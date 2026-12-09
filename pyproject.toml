@@ -95,6 +95,7 @@ dev = [
     "nipype==1.10.0",
     "pyyaml",
     "ruff==0.17.6",
+    "pre-commit>=4.6.2",
 ]
 
 [tool.uv.sources]
@@ -111,7 +112,25 @@ line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    # %-formatting -> f-string: only an unsafe fix, and most hits are MRtrix shell
+    # command strings covered only by e2e tests. Convert separately, then re-enable.
+    "UP031",  # see #167
+    # if/else -> one-line ternary is style only, so it is not enforced. Prefer explicit
+    # if/else for complex conditions and ternaries for short, readable assignments.
+    "SIM108",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# `l` is the spherical-harmonic degree / a tensor index (i, j, k, l), matching the math notation.
+"lib/smi.py" = ["E741"]
+"lib/tensor.py" = ["E741"]
+"tests/test_standalone_sh.py" = ["E741"]
+# User-facing CLI warnings: no stacklevel until they move to MRtrix app.warn (see #169).
+"lib/designer_input_utils.py" = ["B028"]
+"lib/designer_func_wrappers.py" = ["B028"]
+"lib/gnc/request.py" = ["B028"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["designer2", "lib", "tests"]

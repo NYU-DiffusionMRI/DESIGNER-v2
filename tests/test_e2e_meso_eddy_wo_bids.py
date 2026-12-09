@@ -9,7 +9,7 @@ from tests.e2e_runners import E2ERunner, StatsComputer
 from tests.types import DiffusionModelType, DWIStage, StatsDict, ToleranceProfile
 from tests.utils import assert_stats
 
-ground_truth = json.load(open("tests/benchmark/D2_meso_eddy_wo_bids.json"))
+ground_truth = json.loads(Path("tests/benchmark/D2_meso_eddy_wo_bids.json").read_text())
 
 test_dir = Path("tests/")
 data_dir = test_dir / "data/D2/"

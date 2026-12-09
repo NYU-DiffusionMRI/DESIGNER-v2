@@ -61,7 +61,7 @@ except Exception:
     threadpool_limits = None
 
 
-class MP(object):
+class MP:
     def __init__(self, dwi, kernel, step, shrinkage, algorithm, crop, n_cores):
         from skimage.util.shape import view_as_windows
 
@@ -134,7 +134,7 @@ class MP(object):
         eigenvalue shrinkage
         """
         t = 1 + np.sqrt(gamma)
-        s = np.zeros((vals.shape))
+        s = np.zeros(vals.shape)
         x = vals[vals > t]
         s[vals > t] = np.sqrt((x**2 - gamma - 1) ** 2 - 4 * gamma) / x
         return np.diag(s)
@@ -310,7 +310,7 @@ class MP(object):
             delayed(self.denoise)(self.dwi[self.temp[i, :], :]) for i in range(num_patches)
         )
 
-        signal, sigma, npars = zip(*results)
+        signal, sigma, npars = zip(*results, strict=True)
 
         print("...patch averaging...")
         # wp = self.get_weights(self.temp, sigma)
@@ -456,10 +456,7 @@ def main():
 
     img_mag_ants = ants.image_read(args.input)
     img_mag = img_mag_ants.numpy()
-    if args.phase:
-        img_phi = ants.image_read(args.phase).numpy()
-    else:
-        img_phi = None
+    img_phi = ants.image_read(args.phase).numpy() if args.phase else None
 
     if args.extent:
         extent = np.array([int(i) for i in args.extent.split(",")])
