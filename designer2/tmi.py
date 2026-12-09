@@ -353,15 +353,25 @@ def usage(cmdline):  # pylint: disable=unused-variable
 
     # =======================================tmi d-b0restore======================================
     dki_options.add_argument(
-        "-akc_lowerlim", metavar=("<akc_lowerlim>"), help="akc lower threshold, default=0"
+        "-akc_lowerlim",
+        metavar=("<akc_lowerlim>"),
+        type=int,
+        default=0,
+        help="akc lower threshold, default=0",
     )
     dki_options.add_argument(
         "-akc_lowerlim_conservative",
-        metavar=("<onservative_akc_lowerlim>"),
+        metavar=("<conservative_akc_lowerlim>"),
+        type=int,
+        default=-2,
         help="akc lower threshold after first iteration, default=-2",
     )
     dki_options.add_argument(
-        "-akc_upperlim", metavar=("<akc_upperlim>"), help="akc upper threshold, default=10"
+        "-akc_upperlim",
+        metavar=("<akc_upperlim>"),
+        type=int,
+        default=10,
+        help="akc upper threshold, default=10",
     )
     dki_options.add_argument(
         "-db0restore", action="store_true", help="d-b0restore dki outlier correction"
@@ -1044,16 +1054,12 @@ def execute():  # pylint: disable=unused-variable
             # mat = sio.loadmat(data_path('dirs10000.mat'))
             # dir = mat['dir']
 
-            akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
-
-            akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
-
             if not (app.ARGS.DKI or app.ARGS.WDKI):
                 logger.error("AKC Outlier detection must be accompanied by DKI option")
                 raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
             else:
                 akc_mask, akc_d = dki.outlierdetection(
-                    dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                    dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                 )
                 akc_mask_copy = akc_mask.copy()
 
@@ -1143,12 +1149,10 @@ def execute():  # pylint: disable=unused-variable
             print(
                 "============Detect Outlier now with conservative outlier detection (AKC < -2)============"
             )
-            if app.ARGS.akc_lowerlim_conservative:
-                akc_lowerlim = int(app.ARGS.akc_lowerlim_conservative)
-            else:
-                akc_lowerlim = -2
             # akc-based outlier detection
-            akc_mask, akc_d = dki.outlierdetection(dt_dki, mask, dir, akc_lowerlim, akc_upperlim)
+            akc_mask, akc_d = dki.outlierdetection(
+                dt_dki, mask, dir, app.ARGS.akc_lowerlim_conservative, app.ARGS.akc_upperlim
+            )
             akc_mask_copy = akc_mask.copy()
             akc_mask = vectorize(akc_mask, mask)
             akc_mask = ensure_spatial_3d(akc_mask, mask.shape, "AKC mask")
@@ -1190,15 +1194,6 @@ def execute():  # pylint: disable=unused-variable
             akc_mask[akc_mask != 0] = 1
             akc_mask[akc_mask_new == 1] = 1
             akc_mask = akc_mask.astype(bool)
-
-            # # print('dir shape: {}'.format(np.shape(dir)))
-            # # print('dir type: {}'.format(type(dir)))
-            # # print('bvec shape: {}'.format(np.shape(np.reshape(bvec_dki,(-1,3)))))
-            # _,akc_d_temp = dki.outlierdetection(dt_dki, mask, dir, akc_lowerlim,akc_upperlim)
-            # akc_dirs_temp=np.zeros((xx,yy,zz,np.shape(akc_d_temp)[0]))
-            # for i in range(np.shape(akc_d_temp)[0]):
-            #     akc_dirs_temp[:,:,:,i]=vectorize(akc_d_temp[i,:],mask)
-            # akc_dirs_mask[np.where(akc_dirs_mask>0) and np.where(akc_dirs_temp>1)]=0
 
             noutlier = np.sum(akc_mask)
             count = 0
@@ -1245,7 +1240,7 @@ def execute():  # pylint: disable=unused-variable
 
                 print("detecting AKC outliers")
                 akc_mask, akc_d = dki.outlierdetection(
-                    dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                    dt_dki, mask, dir, app.ARGS.akc_lowerlim_conservative, app.ARGS.akc_upperlim
                 )
                 akc_mask_copy = akc_mask.copy()
 
@@ -1369,11 +1364,8 @@ def execute():  # pylint: disable=unused-variable
                 logger.error("AKC Outlier detection must be accompanied by DKI option")
                 raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
             else:
-                akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
-
-                akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
                 akc_mask, akc_d = dki.outlierdetection(
-                    dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                    dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                 )
 
             akc_mask = vectorize(akc_mask, mask).astype(bool)
@@ -1405,7 +1397,9 @@ def execute():  # pylint: disable=unused-variable
             logger.info("DKT with AKC saved.")
 
             #             dt_dki = vectorize(DT, mask)
-            akc_mask, akc_d = dki.outlierdetection(dt_dki, mask, dir, akc_lowerlim, akc_upperlim)
+            akc_mask, akc_d = dki.outlierdetection(
+                dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
+            )
             akc_mask = vectorize(akc_mask, mask).astype(bool)
             akc_mask = ensure_spatial_3d(akc_mask, mask.shape, "AKC mask")
             logger.info(
@@ -1425,11 +1419,8 @@ def execute():  # pylint: disable=unused-variable
                 logger.error("AKC Outlier detection must be accompanied by DKI option")
                 raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
             else:
-                akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
-
-                akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
                 akc_mask, akc_d = dki.outlierdetection(
-                    dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                    dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                 )
                 akc_mask = vectorize(akc_mask, mask).astype(bool)
                 akc_mask = ensure_spatial_3d(akc_mask, mask.shape, "AKC mask")
@@ -1695,16 +1686,12 @@ def execute():  # pylint: disable=unused-variable
                     # mat = sio.loadmat(data_path('dirs10000.mat'))
                     # dir = mat['dir']
 
-                    akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
-
-                    akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
-
                     if not (app.ARGS.DKI or app.ARGS.WDKI):
                         logger.error("AKC Outlier detection must be accompanied by DKI option")
                         raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
                     else:
                         akc_mask, akc_d = dki.outlierdetection(
-                            dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                            dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                         )
                         akc_mask_copy = akc_mask.copy()
 
@@ -1798,9 +1785,8 @@ def execute():  # pylint: disable=unused-variable
                     print(
                         "============Detect Outlier now with conservative AKC outlier detection (AKC < -2)============"
                     )
-                    akc_lowerlim = -2
                     akc_mask, akc_d = dki.outlierdetection(
-                        dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                        dt_dki, mask, dir, app.ARGS.akc_lowerlim_conservative, app.ARGS.akc_upperlim
                     )
                     akc_mask_copy = akc_mask.copy()
                     akc_mask = vectorize(akc_mask, mask)
@@ -1876,7 +1862,11 @@ def execute():  # pylint: disable=unused-variable
                         dt_dki = vectorize(DT, mask)
                         print("detecting outliers")
                         akc_mask, akc_d = dki.outlierdetection(
-                            dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                            dt_dki,
+                            mask,
+                            dir,
+                            app.ARGS.akc_lowerlim_conservative,
+                            app.ARGS.akc_upperlim,
                         )
                         akc_mask_copy = akc_mask.copy()
 
@@ -1978,10 +1968,6 @@ def execute():  # pylint: disable=unused-variable
                 mat = sio.loadmat(data_path("dirs256.mat"))
                 dir = mat["dirs"]
 
-                akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
-
-                akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
-
                 if not (app.ARGS.DKI or app.ARGS.WDKI):
                     logger.error(
                         f"AKC Outlier detection for TE={te} must be accompanied by DKI option."
@@ -1989,7 +1975,7 @@ def execute():  # pylint: disable=unused-variable
                     raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
                 else:
                     akc_mask, akc_d = dki.outlierdetection(
-                        dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                        dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                     )
 
                 akc_mask = vectorize(akc_mask, mask).astype(bool)
@@ -2024,7 +2010,7 @@ def execute():  # pylint: disable=unused-variable
                 logger.info(f"DKT with AKC saved for TE={te}.")
 
                 akc_mask, akc_d = dki.outlierdetection(
-                    dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                    dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                 )
                 akc_mask = vectorize(akc_mask, mask).astype(bool)
                 akc_mask = ensure_spatial_3d(akc_mask, mask.shape, "AKC mask")
@@ -2045,11 +2031,8 @@ def execute():  # pylint: disable=unused-variable
                     logger.error("AKC Outlier detection must be accompanied by DKI option")
                     raise MRtrixError("AKC Outlier detection must be accompanied by DKI option")
                 else:
-                    akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
-
-                    akc_upperlim = int(app.ARGS.akc_upperlim) if app.ARGS.akc_upperlim else 10
                     akc_mask, akc_d = dki.outlierdetection(
-                        dt_dki, mask, dir, akc_lowerlim, akc_upperlim
+                        dt_dki, mask, dir, app.ARGS.akc_lowerlim, app.ARGS.akc_upperlim
                     )
                     akc_mask = vectorize(akc_mask, mask).astype(bool)
                     akc_mask = ensure_spatial_3d(akc_mask, mask.shape, "AKC mask")
