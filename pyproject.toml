@@ -124,16 +124,16 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # `l` is the spherical-harmonic degree / a tensor index (i, j, k, l), matching the math notation.
-"lib/smi.py" = ["E741"]
-"lib/tensor.py" = ["E741"]
+"designer2/smi.py" = ["E741"]
+"designer2/tensor.py" = ["E741"]
 "tests/test_standalone_sh.py" = ["E741"]
 # User-facing CLI warnings: no stacklevel until they move to MRtrix app.warn (see #169).
-"lib/designer_input_utils.py" = ["B028"]
-"lib/designer_func_wrappers.py" = ["B028"]
-"lib/gnc/request.py" = ["B028"]
+"designer2/pipeline/inputs.py" = ["B028"]
+"designer2/pipeline/steps.py" = ["B028"]
+"designer2/gnc/request.py" = ["B028"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["designer2", "lib", "tests"]
+known-first-party = ["designer2", "tests"]
 
 [tool.pyright]
 exclude = ["data/novikd01lab", "data/fieree01lab", "**/__pycache__"]

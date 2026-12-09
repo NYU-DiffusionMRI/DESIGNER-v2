@@ -13,14 +13,14 @@ nine row-ordered components and tags the NIfTI with the backend convention.
 TMI converts this field to the scanner-frame coil tensor before fitting.
 """
 
-from lib.gnc.backends import compute_gnc_warp, derive_gnc_graddev
-from lib.gnc.coeff import strip_coeff_header
-from lib.gnc.pipeline import (
+from designer2.gnc.backends import compute_gnc_warp, derive_gnc_graddev
+from designer2.gnc.coeff import strip_coeff_header
+from designer2.gnc.pipeline import (
     apply_warp_to_series,
     finalize_single_interpolation,
     run_gnc_precorrection,
 )
-from lib.gnc.request import resolve_gnc_request
+from designer2.gnc.request import resolve_gnc_request
 
 __all__ = [
     "apply_warp_to_series",

@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import cvxpy as cp
@@ -10,7 +9,8 @@ from numba import njit, prange
 from scipy.ndimage import gaussian_filter, zoom
 from tqdm import tqdm
 
-from lib.mpunits import vectorize
+from designer2.data import data_path
+from designer2.mpunits import vectorize
 
 
 class TensorFitting:
@@ -254,8 +254,7 @@ class TensorFitting:
             parameters["fe"] = fe
 
         if extract_dki:
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dirs = mat["dirs"]
 
             if fit_w:
@@ -311,7 +310,7 @@ class TensorFitting:
             so this returns None.
         """
         if sigma is not None:
-            from lib.rician_tensor import fit_rician_tensor
+            from designer2.rician_tensor import fit_rician_tensor
 
             dt, s0, b, self.rician_diagnostics = fit_rician_tensor(
                 dwi, mask, self.grad, sigma, kurtosis=True, L=L, n_jobs=self.n_cores
@@ -341,8 +340,7 @@ class TensorFitting:
 
         # --- build constraints matrix C (does not depend on voxel) ---
         if np.any(constraints):
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs_constrained.mat"))
+            mat = sio.loadmat(data_path("dirs_constrained.mat"))
             dir = mat["dir"]
 
             ndir = dir.shape[0]
@@ -493,7 +491,7 @@ class TensorFitting:
             so this returns None.
         """
         if sigma is not None:
-            from lib.rician_tensor import fit_rician_tensor
+            from designer2.rician_tensor import fit_rician_tensor
 
             dt, s0, b, self.rician_diagnostics = fit_rician_tensor(
                 dwi, mask, self.grad, sigma, L=L, n_jobs=self.n_cores

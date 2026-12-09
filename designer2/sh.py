@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from lib.smi import SMI
+from designer2.smi import SMI
 
 
 def fit_rotational_invariants(
@@ -122,7 +122,7 @@ def fit_rotational_invariants(
         dwi.astype(np.float32), mask, sigma=sigma
     )
     if diagnostics is not None and estimator.rician_sh_diagnostics is not None:
-        from lib.rician_sh import diagnostics_to_images
+        from designer2.rician_sh import diagnostics_to_images
 
         diagnostics.update(diagnostics_to_images(estimator.rician_sh_diagnostics, mask))
     n_shells = table.shape[1]

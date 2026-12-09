@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 from mrtrix3 import MRtrixError, run
 
-from lib.gnc.backends import _write_graddev
-from lib.gnc.graddev import load_gnc_field
-from lib.io import load_mrtrix
+from designer2.gnc.backends import _write_graddev
+from designer2.gnc.graddev import load_gnc_field
+from designer2.io import load_mrtrix
 
 
 def read_dwi(shape, affine):

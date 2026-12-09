@@ -4,7 +4,7 @@ import warnings
 import nibabel as nib
 import numpy as np
 
-import lib.io as mio
+import designer2.io as mio
 
 # =============================================================================
 # Shared utilities

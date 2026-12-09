@@ -7,19 +7,20 @@ from logging import FileHandler, StreamHandler
 import numpy as np
 from mrtrix3 import path, run
 
-from lib.designer_fit_wrappers import (
+from designer2.data import data_path
+from designer2.io import load_mrtrix
+from designer2.pipeline.fit import (
     akc_out,
     db0restore_slope,
     refit_or_smooth,
     replace_outlier_tensors,
     save_params,
 )
-from lib.designer_input_utils import (
+from designer2.pipeline.inputs import (
     convert_input_data,
     create_shell_table,
     get_input_info,
 )
-from lib.io import load_mrtrix
 
 # List of keys to exclude from logs
 EXCLUDED_KEYS = {
@@ -506,7 +507,7 @@ def _load_sigma_map(filename, reference, spatial_shape, rician=False):
 
 def _save_rician_diagnostics(images, reference, outdir, maxiter, shells):
     """Save optional solver diagnostics using the same geometry as the maps."""
-    from lib.designer_fit_wrappers import save_params
+    from designer2.pipeline.fit import save_params
 
     save_params(images, reference, model=None, outdir=outdir)
     summary = dict(
@@ -574,8 +575,8 @@ def execute():  # pylint: disable=unused-variable
     import pandas as pd
     from mrtrix3 import MRtrixError, app, path, run  # pylint: disable=no-name-in-module, import-outside-toplevel
 
-    import lib.tensor as tensor
-    from lib.mpunits import vectorize
+    import designer2.tensor as tensor
+    from designer2.mpunits import vectorize
 
     if app.ARGS.SH and app.ARGS.SMI:
         raise MRtrixError("Select either -SH for invariants only or -SMI for model fitting")
@@ -708,7 +709,7 @@ def execute():  # pylint: disable=unused-variable
 
     L_field = None
     if app.ARGS.gnc:
-        from lib.gnc.graddev import load_gnc_field
+        from designer2.gnc.graddev import load_gnc_field
 
         L_field = load_gnc_field(path.from_user(app.ARGS.gnc, False), mif, app.ARGS.gnc_format)
 
@@ -828,7 +829,7 @@ def execute():  # pylint: disable=unused-variable
 
     clip_sigma = None
     if rician_correction:
-        from lib.rician_sh import clipped_magnitude
+        from designer2.rician_sh import clipped_magnitude
 
         clip_sigma = _load_sigma_map(app.ARGS.sigma, mif, mask.shape, rician=True)
         if not np.all(np.isfinite(clip_sigma[mask])) or np.any(clip_sigma[mask] < 0):
@@ -916,7 +917,7 @@ def execute():  # pylint: disable=unused-variable
         logger.info("Single echo time detected.")
 
         if app.ARGS.DTI:
-            from lib.mpunits import vectorize
+            from designer2.mpunits import vectorize
 
             logger.info("Starting DTI fit...")
             logger.info("Setting b max for DTI...", extra={"max b": maxb_dti})
@@ -954,7 +955,7 @@ def execute():  # pylint: disable=unused-variable
             logger.info("DT saved.")
 
         if app.ARGS.DKI or app.ARGS.WDKI:
-            from lib.mpunits import vectorize
+            from designer2.mpunits import vectorize
 
             logger.info("Starting DKI fit...")
 
@@ -1034,14 +1035,13 @@ def execute():  # pylint: disable=unused-variable
         if app.ARGS.db0restore:
             import scipy.io as sio
 
-            from lib.mpunits import vectorize
+            from designer2.mpunits import vectorize
 
             # DETECTING OUTLIERS
             logger.info("Starting AKC outlier detection...")
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dir = mat["dirs"]
-            # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
+            # mat = sio.loadmat(data_path('dirs10000.mat'))
             # dir = mat['dir']
 
             akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
@@ -1358,12 +1358,11 @@ def execute():  # pylint: disable=unused-variable
         if app.ARGS.akc_outliers:
             import scipy.io as sio
 
-            from lib.mpunits import vectorize
+            from designer2.mpunits import vectorize
 
             logger.info("Starting AKC outlier detection...")
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            # mat = sio.loadmat(data_path('dirs10000.mat'))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dir = mat["dirs"]
 
             if not (app.ARGS.DKI or app.ARGS.WDKI):
@@ -1418,9 +1417,8 @@ def execute():  # pylint: disable=unused-variable
 
         if app.ARGS.fit_smoothing and app.ARGS.db0restore:
             logger.info("Starting AKC outlier detection...")
-            dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-            mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+            # mat = sio.loadmat(data_path('dirs10000.mat'))
+            mat = sio.loadmat(data_path("dirs256.mat"))
             dir = mat["dirs"]
 
             if not (app.ARGS.DKI or app.ARGS.WDKI):
@@ -1688,14 +1686,13 @@ def execute():  # pylint: disable=unused-variable
                 if app.ARGS.db0restore:
                     import scipy.io as sio
 
-                    from lib.mpunits import vectorize
+                    from designer2.mpunits import vectorize
 
                     # DETECTING OUTLIERS
                     logger.info("Starting AKC outlier detection...")
-                    dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                    mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+                    mat = sio.loadmat(data_path("dirs256.mat"))
                     dir = mat["dirs"]
-                    # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
+                    # mat = sio.loadmat(data_path('dirs10000.mat'))
                     # dir = mat['dir']
 
                     akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
@@ -1974,12 +1971,11 @@ def execute():  # pylint: disable=unused-variable
             if app.ARGS.akc_outliers:
                 import scipy.io as sio
 
-                from lib.mpunits import vectorize
+                from designer2.mpunits import vectorize
 
                 logger.info(f"Starting AKC outlier detection for TE={te}...")
-                dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-                mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+                # mat = sio.loadmat(data_path('dirs10000.mat'))
+                mat = sio.loadmat(data_path("dirs256.mat"))
                 dir = mat["dirs"]
 
                 akc_lowerlim = int(app.ARGS.akc_lowerlim) if app.ARGS.akc_lowerlim else 0
@@ -2041,9 +2037,8 @@ def execute():  # pylint: disable=unused-variable
 
             if app.ARGS.fit_smoothing and app.ARGS.db0restore:
                 logger.info("Starting AKC outlier detection...")
-                dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                # mat = sio.loadmat(os.path.join(dwd,'constant','dirs10000.mat'))
-                mat = sio.loadmat(os.path.join(dwd, "constant", "dirs256.mat"))
+                # mat = sio.loadmat(data_path('dirs10000.mat'))
+                mat = sio.loadmat(data_path("dirs256.mat"))
                 dir = mat["dirs"]
 
                 if not (app.ARGS.DKI or app.ARGS.WDKI):
@@ -2207,7 +2202,7 @@ def execute():  # pylint: disable=unused-variable
         sh_input[..., sh_b0_indices] = sh_original_b0
 
     if app.ARGS.SH:
-        from lib.sh import fit_rotational_invariants
+        from designer2.sh import fit_rotational_invariants
 
         logger.info("SH estimator: %s", sh_description)
         sigma = (
@@ -2263,7 +2258,7 @@ def execute():  # pylint: disable=unused-variable
         import scipy.io as sio
         from mrtrix3 import path
 
-        from lib.smi import SMI
+        from designer2.smi import SMI
 
         warnings.simplefilter("always", UserWarning)
 
@@ -2340,8 +2335,7 @@ def execute():  # pylint: disable=unused-variable
                         "SMI loading user specified training prior.",
                         extra={"prior": app.ARGS.select_prior},
                     )
-                    dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                    prior_file = os.path.join(dwd, "constant", app.ARGS.select_prior)
+                    prior_file = data_path(app.ARGS.select_prior)
 
                 # Use default priors if not specified
                 else:
@@ -2350,15 +2344,13 @@ def execute():  # pylint: disable=unused-variable
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_wFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_wFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_wFWPrior.mat")
                     else:
                         logger.info(
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_noFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_noFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_noFWPrior.mat")
 
                 mat = sio.loadmat(prior_file)
                 array_name = list(mat.keys())
@@ -2407,8 +2399,7 @@ def execute():  # pylint: disable=unused-variable
                         "SMI loading user specified training prior.",
                         extra={"prior": app.ARGS.select_prior},
                     )
-                    dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                    prior_file = os.path.join(dwd, "constant", app.ARGS.select_prior)
+                    prior_file = data_path(app.ARGS.select_prior)
 
                 # Use default priors if not specified
                 else:
@@ -2417,15 +2408,13 @@ def execute():  # pylint: disable=unused-variable
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_wFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_wFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_wFWPrior.mat")
                     else:
                         logger.info(
                             "SMI loading training prior.",
                             extra={"prior": "SMI_Gaussian_noFWPrior.mat"},
                         )
-                        dwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                        prior_file = os.path.join(dwd, "constant", "SMI_Gaussian_noFWPrior.mat")
+                        prior_file = data_path("SMI_Gaussian_noFWPrior.mat")
 
                 mat = sio.loadmat(prior_file)
                 array_name = list(mat.keys())
@@ -2470,7 +2459,7 @@ def execute():  # pylint: disable=unused-variable
                 )
 
         if app.ARGS.SMI and app.ARGS.RicianSH_maxiter is not None:
-            from lib.rician_sh import diagnostics_to_images
+            from designer2.rician_sh import diagnostics_to_images
 
             diagnostics = diagnostics_to_images(smi.rician_sh_diagnostics, mask)
             shells = [

@@ -11,5 +11,5 @@ Available priors:
 - [SMI_Gaussian_noFWPrior.mat](SMI_Gaussian_noFWPrior.mat): IAS + EAS, with `fw = 0`.
 - [SMI_Gaussian_wFWPrior.mat](SMI_Gaussian_wFWPrior.mat): IAS + EAS + FW.
 
-The [distribution plot](../docs/assets/images/smi_gaussian_priors.png) shows the saved samples;
-an [SVG version](../docs/assets/images/smi_gaussian_priors.svg) is also available.
+The [distribution plot](../../docs/assets/images/smi_gaussian_priors.png) shows the saved samples;
+an [SVG version](../../docs/assets/images/smi_gaussian_priors.svg) is also available.

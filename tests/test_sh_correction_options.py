@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 from scipy.special import hyp1f1
 
-from lib.rician_sh import invert_rician_mean, nonnegative_directions
-from lib.sh import fit_rotational_invariants
-from lib.smi import SMI
+from designer2.rician_sh import invert_rician_mean, nonnegative_directions
+from designer2.sh import fit_rotational_invariants
+from designer2.smi import SMI
 from tests.test_tmi_rician_sh import run_cli
 
 

@@ -38,7 +38,7 @@ source = fullfile(testCase.TestData.work,'source');
 mkdir(source);
 names = {'SMI_Gaussian_noFWPrior.mat','SMI_Gaussian_wFWPrior.mat'};
 for name = names
-    copyfile(fullfile(testCase.TestData.root,'constant',name{1}),fullfile(source,name{1}));
+    copyfile(fullfile(testCase.TestData.root,'designer2','data',name{1}),fullfile(source,name{1}));
 end
 saved = load(fullfile(source,names{2}),'prior');
 prior = saved.prior;

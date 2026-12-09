@@ -165,7 +165,7 @@ flirt -version  # Verify FSL installation
 mrinfo -version
 N4BiasFieldCorrection --help  # Verify ANTs command
 # Verify the C++ extension is installed (run outside /app so the source tree doesn't shadow the installed package)
-(cd /tmp && python -c "import lib.rpg; print(lib.rpg.__file__)")
+(cd /tmp && python -c "import designer2.rpg; print(designer2.rpg.__file__)")
 CreateNonlinearityDisplacementMap   # Verify TORTOISE GNC executables installation
 CreateGradientNonlinearityBMatrix
 ```

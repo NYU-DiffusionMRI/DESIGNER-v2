@@ -7,7 +7,7 @@ import nibabel as nib
 import numpy as np
 import pytest
 
-from lib.gnc.backends import derive_gnc_graddev
+from designer2.gnc.backends import derive_gnc_graddev
 
 
 @pytest.mark.skipif(

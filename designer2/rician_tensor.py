@@ -9,12 +9,12 @@ from joblib import Parallel, delayed, effective_n_jobs, parallel_config
 from scipy.linalg import pinv, solve_triangular
 from scipy.optimize import least_squares
 
-from lib.rician_sh import clipped_magnitude, rician_mean_and_derivative
+from designer2.rician_sh import clipped_magnitude, rician_mean_and_derivative
 
 
 def tensor_design(grad, kurtosis=False):
     """Design for [log S0, D6, C15], where C = MD**2 W and b is ms/µm²."""
-    from lib.tensor import TensorFitting
+    from designer2.tensor import TensorFitting
 
     g, b = grad[:, :3], grad[:, 3]
     dc, di = TensorFitting.create_tensor_order(None, 2)
@@ -105,7 +105,7 @@ def _fit_voxel(y, sigma, design, factors):
 
 
 def _fit_block(data, sigma, grad, kurtosis, design, factors, local_fields):
-    from lib.tensor import TensorFitting
+    from designer2.tensor import TensorFitting
 
     fits, diagnostics = [], []
     for i, y in enumerate(data):
