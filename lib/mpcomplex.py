@@ -235,40 +235,11 @@ class MP:
 
     def patchav(self, signal, temp):
         """
-        weighted patch averaging
+        patch averaging (unweighted mean over overlapping patches)
         """
-        # return aggregate(temp, wp*signal, func='sum', size=self.dwi.shape[0], dtype=self.dwi.dtype
-        #     ).reshape(self.imsize[:3])
         return aggregate(
             temp, signal, func="mean", size=self.dwi.shape[0], dtype=self.dwi.dtype
         ).reshape(self.imsize[:3])
-
-    def get_weights(self, temp, sigma):
-        from skimage.util.shape import view_as_windows
-
-        i, j, k = np.unravel_index(temp, self.imsize[:3])
-        weights = (
-            (i - np.mean(i, axis=1, keepdims=True)) ** 2
-            + (j - np.mean(j, axis=1, keepdims=True)) ** 2
-            + (k - np.mean(k, axis=1, keepdims=True)) ** 2
-        )
-
-        count = np.histogram(temp, np.arange(self.dwi.shape[0] + 1))[0]
-        # weights = 1 / (np.array(sigma)[:, np.newaxis] + np.finfo(float).eps)
-        # weights = np.tile(weights, (1, self.patchsize))
-
-        den = view_as_windows(
-            self.patchav(1, weights.flatten(), temp.flatten()), self.kernel, self.step
-        ).reshape(-1, np.prod(self.kernel))
-        cbl = view_as_windows(count.reshape(self.imsize[:3]), self.kernel, self.step).reshape(
-            -1, np.prod(self.kernel)
-        )
-
-        num = den - weights
-        wp = num / (den * (cbl - 1) + np.finfo(float).eps)
-        wp[cbl == 1] = 1
-
-        return wp.flatten()
 
     def im_reconstruct(self, image):
         from joblib import Parallel, delayed
@@ -313,7 +284,6 @@ class MP:
         signal, sigma, npars = zip(*results, strict=True)
 
         print("...patch averaging...")
-        # wp = self.get_weights(self.temp, sigma)
         signal = self.im_reconstruct(signal)
         sigma = self.im_reconstruct(sigma)
         npars = self.im_reconstruct(npars)
