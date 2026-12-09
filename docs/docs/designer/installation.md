@@ -48,22 +48,25 @@ Designer version 2 is written in python and c++ and is an external [Mrtrix3](htt
 
 1. [Install uv](https://docs.astral.sh/uv/getting-started/installation/).
 2. Clone the repository and install DESIGNER together with its Python dependencies:
-```
-git clone https://github.com/NYU-DiffusionMRI/DESIGNER-v2.git
-cd DESIGNER-v2
-uv sync --locked --no-dev
-```
-uv uses the Python version pinned in `.python-version` (3.12) and downloads it if it is not already installed. `uv sync` also compiles DESIGNER's C++ extension (RPG Gibbs correction), which requires a C++ compiler and FFTW (see below).
+
+   ```
+   git clone https://github.com/NYU-DiffusionMRI/DESIGNER-v2.git
+   cd DESIGNER-v2
+   uv sync --locked --no-dev
+   ```
+
+   uv uses the Python version pinned in `.python-version` (3.12) and downloads it if it is not already installed. `uv sync` also compiles DESIGNER's C++ extension (RPG Gibbs correction), which requires a C++ compiler and FFTW (see below).
 
 3. Run DESIGNER and TMI through uv (inside the project repo), or activate the environment first:
-```
-uv run designer ...
-uv run tmi ...
 
-# or
-source .venv/bin/activate
-designer ...
-```
+   ```
+   uv run designer ...
+   uv run tmi ...
+
+   # or
+   source .venv/bin/activate
+   designer ...
+   ```
 
 {: .warning }
 FSL also ships a command named `designer`. Use `uv run designer` or activate `.venv` so that DESIGNER's command takes precedence over FSL's.
