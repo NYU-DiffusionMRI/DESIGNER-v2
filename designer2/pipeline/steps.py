@@ -1,5 +1,6 @@
 """Wrappers that run the designer preprocessing steps (denoising, degibbs, alignment, eddy, B1 correction, masking, normalization)."""
 
+import os
 import shutil
 import time
 from pathlib import Path
@@ -523,6 +524,59 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
     )
 
 
+def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:
+    """
+    Return the image to take topup's PE b0 from.
+
+    With GNC, the rpe b0 is GNC-corrected, so the PE b0 must be too: use
+    working.mif. dwi.mif/dwidn.mif are pre-GNC, and a mixed pair makes topup
+    absorb the GNC warp into its field.
+
+    Args:
+        gnc_enabled: Whether GNC ran before eddy
+        denoise: Whether -denoise is set
+
+    Returns:
+        "working.mif" with GNC, else "dwidn.mif" (if denoised) or "dwi.mif"
+    """
+    if gnc_enabled:
+        return "working.mif"
+    if denoise:
+        return "dwidn.mif"
+    return "dwi.mif"
+
+
+def _degibbs_single_volume(stem: str, dwi_metadata: dict) -> str:
+    """
+    Degibbs the single volume <stem>.nii into <stem>_rpg.nii.
+
+    The volume is duplicated into a 2-volume image for degibbsing, then the
+    first volume is kept.
+
+    Args:
+        stem: File name without ".nii"
+        dwi_metadata: DESIGNER's input metadata (uses 'pf', 'pe_dir', 'stride')
+
+    Returns:
+        "<stem>_rpg.nii"
+    """
+    from mrtrix3 import run
+
+    pair_temp = f"{stem}_pair_temp"
+    run.command(f"mrcat -axis 3 {stem}.nii {stem}.nii {pair_temp}.nii")
+    run_degibbs_flexible(
+        f"{pair_temp}.nii",
+        dwi_metadata["pf"],
+        dwi_metadata["pe_dir"],
+        dwi_metadata["stride"],
+        output_prefix=pair_temp,
+    )
+    run.command(f"mrconvert {pair_temp}_rpg.nii -coord 3 0 {stem}_rpg.nii")
+    run.function(os.remove, f"{pair_temp}.nii", show=False)
+    run.function(os.remove, f"{pair_temp}_rpg.nii", show=False)
+    return f"{stem}_rpg.nii"
+
+
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     import glob
     import json
@@ -999,13 +1053,14 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
 
             rpe_dir = rpe_pair
 
+            b0pe_src = _topup_pe_b0_source(gnc_enabled, app.ARGS.denoise)
+            # With GNC, b0pe_src is working.mif, which -degibbs has already corrected,
+            # so the PE b0 must not be degibbsed again when building the topup pair
+            b0pe_already_degibbsed = gnc_enabled and app.ARGS.degibbs
+
             # if json for both rpe and pe data exists
             if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
-                # if user wants to denoise their data, take the denoised result. Otherwise, take the raw dmri
-                if getattr(app.ARGS, "denoise", False):
-                    run.command("dwiextract -bzero dwidn.mif - | mrconvert -coord 3 0 - b0pe.mif")
-                else:
-                    run.command("dwiextract -bzero dwi.mif - | mrconvert -coord 3 0 - b0pe.mif")
+                run.command(f"dwiextract -bzero {b0pe_src} - | mrconvert -coord 3 0 - b0pe.mif")
 
                 rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
                 n = 1
@@ -1134,10 +1189,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 run.command("mrconvert b0rpe.mif b0rpe.nii")
                 run.command("mrconvert b0pe.mif b0pe.nii")
             else:
-                if getattr(app.ARGS, "denoise", False):
-                    run.command("dwiextract -bzero dwidn.mif - | mrconvert -coord 3 0 - b0pe.nii")
-                else:
-                    run.command("dwiextract -bzero dwi.mif - | mrconvert -coord 3 0 - b0pe.nii")
+                run.command(f"dwiextract -bzero {b0pe_src} - | mrconvert -coord 3 0 - b0pe.nii")
 
                 rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
                 n = 1
@@ -1259,8 +1311,16 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 acqp = np.hstack((acqp, np.array([0.1, 0.1])[..., None]))
                 np.savetxt("topup_acqp.txt", acqp, fmt="%1.2f")
 
+            if b0pe_already_degibbsed:
+                # degibbs the rpe b0 only; with n > 1 it was already degibbsed per volume above
+                b0rpe_nii = _degibbs_single_volume("b0rpe", dwi_metadata) if n == 1 else "b0rpe.nii"
+                run.command(f"flirt -in {b0rpe_nii} -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
+                run.command(
+                    f'mrcat -axis 3 b0pe.nii b0rpe2pe.nii.gz "{eddy_proc_dir}/b0_pair_topup_rpg.nii"'
+                )
+
             # if degibbs is on and there is only one rpe b0 volume (has not been corrected for gibbs)
-            if getattr(app.ARGS, "degibbs", False) and (n == 1):
+            elif getattr(app.ARGS, "degibbs", False) and (n == 1):
                 # assuming the input data can be the same for forward and reversed phase encoding? ***
                 # the degibbsed image will be called b0_pair_topup_rpg.nii
                 run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
