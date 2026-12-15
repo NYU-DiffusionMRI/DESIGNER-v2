@@ -70,6 +70,8 @@ def build_derived(data: Path, derived: Path) -> None:
     4D with one or more b0s), so this holds just the b0s of meso_ds2.
       meso2_rpe_b0s.nii  the 3 b0s of meso_ds2 (mrconvert -coord 3), with no
                          sidecar, .bval or .bvec: every volume is taken as b=0
+      meso_rpe_b0s.nii   the 3 b0s of meso_ds, with a copy of pa_ds.json as its
+      + .json            sidecar (PE j, the reverse of meso_ds): the BIDS route
     """
     out = derived / "D2_rpe_all"
     if out.exists():
@@ -104,6 +106,17 @@ def build_derived(data: Path, derived: Path) -> None:
          "-coord", "3", ",".join(b0_idx), str(out / "meso2_rpe_b0s.nii")],
         check=True,
     )  # fmt: skip
+
+    bvals = (data / "D2" / "meso_ds.bval").read_text().split()
+    b0_idx = [str(i) for i, b in enumerate(bvals) if float(b) == 0]
+    if len(b0_idx) < 2:
+        raise RuntimeError(f"expected several b0s in D2/meso_ds.bval, got {b0_idx}")
+    subprocess.run(
+        ["mrconvert", "-quiet", str(data / "D2" / "meso_ds.nii.gz"),
+         "-coord", "3", ",".join(b0_idx), str(out / "meso_rpe_b0s.nii")],
+        check=True,
+    )  # fmt: skip
+    shutil.copyfile(data / "D2" / "pa_ds.json", out / "meso_rpe_b0s.json")
 
 
 # Each case returns (options, comma-separated input DWIs).
@@ -157,6 +170,29 @@ def _d2_pair_wo_bids_dn_dg(d: Path) -> tuple[list[str], str]:
         "-rpe_pair", f"{DERIVED}/D2_rpe_pair/meso2_rpe_b0s.nii", "-pf", "6/8", "-pe_dir", "AP",
     ]  # fmt: skip
     return opts, f"{d}/D2/meso_ds2.nii.gz"
+
+
+def _d2_pair_dn_dg(d: Path) -> tuple[list[str], str]:
+    # rpe_pair, BIDS route + -denoise -degibbs with a 4D RPE image of 3 b0s and
+    # its own sidecar (no gradient table): the BIDS half's multi-b0 branches
+    opts = [
+        "-set_seed", "-denoise", "-degibbs", "-eddy", "-eddy_device", "cpu",
+        "-rpe_pair", f"{DERIVED}/D2_rpe_pair/meso_rpe_b0s.nii",
+    ]  # fmt: skip
+    return opts, f"{d}/D2/meso_ds.nii.gz"
+
+
+def _d2_pair_dg(d: Path) -> tuple[list[str], str]:
+    # rpe_pair + -degibbs with a single 3D RPE b0: topup input degibbsed as a pair
+    opts, inputs = _d2_pair(d)
+    return ["-degibbs", *opts], inputs
+
+
+def _d2_pair_gnc_dg(d: Path) -> tuple[list[str], str]:
+    # rpe_pair + GNC + -degibbs: the PE b0 is already degibbsed (working.mif),
+    # so only the single RPE b0 is degibbsed before the pair is built
+    opts, inputs = _d2_pair_gnc(d)
+    return ["-degibbs", *opts], inputs
 
 
 def _d2_pair_gnc(d: Path) -> tuple[list[str], str]:
@@ -258,6 +294,7 @@ def _d5_pair_groups(d: Path) -> tuple[list[str], str]:
 CASE_ENV = {
     "D2_all_dn_dg": {"MRTRIX_NTHREADS": "1"},
     "D2_pair_wo_bids_dn_dg": {"MRTRIX_NTHREADS": "1"},
+    "D2_pair_dn_dg": {"MRTRIX_NTHREADS": "1"},
 }
 
 CASES = {
@@ -291,6 +328,12 @@ CASES = {
         "rpe_pair, no-sidecar route + denoise + degibbs, 4D RPE of 3 b0s (D2 meso2 + generated)",
         _d2_pair_wo_bids_dn_dg,
     ),
+    "D2_pair_dn_dg": (
+        "rpe_pair, BIDS route + denoise + degibbs, 4D RPE of 3 b0s (D2 meso + generated)",
+        _d2_pair_dn_dg,
+    ),
+    "D2_pair_dg": ("rpe_pair + degibbs, single 3D RPE b0 (D2 meso)", _d2_pair_dg),
+    "D2_pair_gnc_dg": ("rpe_pair + GNC + degibbs, single 3D RPE b0 (D2 meso)", _d2_pair_gnc_dg),
 }
 
 
