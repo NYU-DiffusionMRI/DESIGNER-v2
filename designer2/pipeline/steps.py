@@ -797,6 +797,22 @@ def _frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_met
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     from mrtrix3 import MRtrixError, app, fsl, image, path, run
 
+    # GNC (gradient nonlinearity correction) needs eddy's per-volume displacement
+    # fields to compose a single-interpolation GNC+eddy warp afterwards; see
+    # run_gnc_precorrection()/finalize_single_interpolation() in designer2/gnc/pipeline.py.
+    # gnc_enabled and its scope (rpe_pair/rpe_none only) are resolved in
+    # designer.py's execute().
+
+    # Use the GNC-corrected rpe_pair (if GNC ran) throughout this function
+    # instead of reading/mutating the global app.ARGS.rpe_pair.
+    rpe_pair = gnc_rpe_pair if gnc_rpe_pair else app.ARGS.rpe_pair
+    rpe_mode = _resolve_rpe_mode(rpe_pair, app.ARGS.rpe_none, app.ARGS.rpe_all, app.ARGS.rpe_header)
+
+    if rpe_mode is None:  # designer rejects this when parsing its arguments
+        raise MRtrixError(
+            "the eddy option must run alongside -rpe_pair, -rpe_none, -rpe_all, or -rpe_header option"
+        )
+
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
 
@@ -817,16 +833,6 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     eddyopts = _eddy_options(app.ARGS.set_seed)
     eddy_exe = resolve_eddy_executable(app.ARGS.eddy_device)
     print(f"... Using eddy executable: {eddy_exe} (-eddy_device {app.ARGS.eddy_device})")
-
-    # GNC (gradient nonlinearity correction) needs eddy's per-volume displacement
-    # fields to compose a single-interpolation GNC+eddy warp afterwards; see
-    # run_gnc_precorrection()/finalize_single_interpolation() in designer2/gnc/pipeline.py.
-    # gnc_enabled and its scope (rpe_pair/rpe_none only) are resolved in
-    # designer.py's execute().
-
-    # Use the GNC-corrected rpe_pair (if GNC ran) throughout this function
-    # instead of reading/mutating the global app.ARGS.rpe_pair.
-    rpe_pair = gnc_rpe_pair if gnc_rpe_pair else app.ARGS.rpe_pair
 
     fsl_suffix = fsl.suffix()
 
@@ -868,7 +874,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             )
 
         # get TE of the PA
-        if rpe_pair:
+        if rpe_mode is RpeMode.PAIR:
             bidslist, rpe_bids_path = _frozen_variable_te_rpe_b0s(
                 rpe_pair, echo_times_per_series, stride, dwi_metadata
             )
@@ -1135,7 +1141,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
         eddy_proc_dir = Path("eddy_processing")
         eddy_proc_dir.mkdir(parents=True, exist_ok=True)
 
-        if rpe_pair:
+        if rpe_mode is RpeMode.PAIR:
             bidslist = dwi_metadata["bidslist"]
             rpe_fpath = splitext_(rpe_pair)[0]
             rpe_bids_path = rpe_fpath + ".json"
@@ -1487,7 +1493,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             if gnc_enabled:
                 finalize_gnc_single_interpolation(eddy_proc_dir, dwi_metadata)
 
-        elif app.ARGS.rpe_none:
+        elif rpe_mode is RpeMode.NONE:
             # Create brain mask from mean b0 for eddy
             run.command(
                 f'dwiextract -bzero working.mif - | mrmath - mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
@@ -1517,7 +1523,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             if gnc_enabled:
                 finalize_gnc_single_interpolation(eddy_proc_dir, dwi_metadata)
 
-        elif app.ARGS.rpe_all:
+        elif rpe_mode is RpeMode.ALL:
             rpe_dir = app.ARGS.rpe_all
 
             # run an initial topup to create a brain mask
@@ -1797,7 +1803,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             run.command("mv dwiec_combined.mif dwiec.mif")
             run.function(os.remove, "tmp.mif")
 
-        elif app.ARGS.rpe_header:
+        elif rpe_mode is RpeMode.HEADER:
             # Extract PE information from header and identify opposing PE volumes
             run.command(f'mrinfo -export_pe_table working.mif "{eddy_proc_dir}/pe_scheme.txt"')
 
@@ -1849,11 +1855,6 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 grad_file=fakeb_grad_arg,
                 topup_prefix=topup_prefix,
                 readout_time=dwi_metadata.get("readout_time"),
-            )
-
-        elif not app.ARGS.rpe_header and not app.ARGS.rpe_all and not rpe_pair:
-            raise MRtrixError(
-                "the eddy option must run alongside -rpe_header, -rpe_all, or -rpe_pair option"
             )
 
     run.command(
