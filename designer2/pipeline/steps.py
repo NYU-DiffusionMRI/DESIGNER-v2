@@ -851,33 +851,32 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     flag_variable_TE = _has_variable(echo_times_per_series)
     flag_variable_bshape = _has_variable(bshape_per_series)
 
-    if flag_variable_TE or flag_variable_bshape:
-        if app.ARGS.eddy_groups is None and app.ARGS.eddy_fakeb is None:
-            raise MRtrixError(
-                "for variable TE data, the user must supply the \
+    variable_te_or_bshape = flag_variable_TE or flag_variable_bshape
+    if variable_te_or_bshape and app.ARGS.eddy_groups is None and app.ARGS.eddy_fakeb is None:
+        raise MRtrixError(
+            "for variable TE data, the user must supply the \
                             -eddy_groups or -eddy_fakeb command line argument"
+        )
+
+    # scale b-value by the fake_b scaling factors
+    fakeb_grad_file = None
+    if app.ARGS.eddy_fakeb is not None:
+        eddy_fakeb = [float(i) for i in app.ARGS.eddy_fakeb.rsplit(",")]
+        if len(dwi_metadata["bvals"]) != len(eddy_fakeb):
+            raise ValueError(
+                "The number of bval directories does not match the length of the eddy_fakeb array."
             )
 
-        # scale b-value by the fake_b scaling factors
-        if app.ARGS.eddy_fakeb is not None:
-            eddy_fakeb = [float(i) for i in app.ARGS.eddy_fakeb.rsplit(",")]
-            if len(dwi_metadata["bvals"]) != len(eddy_fakeb):
-                raise ValueError(
-                    "The number of bval directories does not match the length of the eddy_fakeb array."
-                )
+        fakeb_grad = _fakeb_grad(dwi_metadata["bvals"], dwi_metadata["bvecs"], eddy_fakeb)
+        fakeb_grad_file = "fakeb_grad.txt"
+        np.savetxt(fakeb_grad_file, fakeb_grad, fmt="%0.8f")
+        print(f"Scaled b-values and concatenated b-vectors have been saved to {fakeb_grad_file}")
 
-            fakeb_grad = _fakeb_grad(dwi_metadata["bvals"], dwi_metadata["bvecs"], eddy_fakeb)
-            fakeb_grad_file = "fakeb_grad.txt"
-            np.savetxt(fakeb_grad_file, fakeb_grad, fmt="%0.8f")
-            print(
-                f"Scaled b-values and concatenated b-vectors have been saved to {fakeb_grad_file}"
-            )
-
-        # get TE of the PA
-        if rpe_mode is RpeMode.PAIR:
-            bidslist, rpe_bids_path = _frozen_variable_te_rpe_b0s(
-                rpe_pair, echo_times_per_series, stride, dwi_metadata
-            )
+    # get TE of the PA
+    if variable_te_or_bshape and rpe_mode is RpeMode.PAIR:
+        bidslist, rpe_bids_path = _frozen_variable_te_rpe_b0s(
+            rpe_pair, echo_times_per_series, stride, dwi_metadata
+        )
 
     if app.ARGS.eddy_groups:
         eddy_groups = [int(i) for i in app.ARGS.eddy_groups.rsplit(",")]
