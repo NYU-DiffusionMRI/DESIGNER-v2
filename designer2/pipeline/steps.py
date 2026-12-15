@@ -1,16 +1,22 @@
 """Wrappers that run the designer preprocessing steps (denoising, degibbs, alignment, eddy, B1 correction, masking, normalization)."""
 
+import glob
+import json
 import os
 import shutil
 import time
+import warnings
 from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+from colorama import Fore
 
+from designer2.pipeline.inputs import splitext_
 from designer2.utils import (
     compute_jacobian_weight_for_rpe_all,
     force_remove,
+    get_bids_total_readout_time,
     resolve_eddy_executable,
     run_fsl_eddy,
     run_skullstrip,
@@ -638,17 +644,7 @@ def _degibbs_single_volume(stem: str, dwi_metadata: dict) -> str:
 
 
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
-    import glob
-    import json
-    import os
-    import warnings
-
-    import numpy as np
-    from colorama import Fore
     from mrtrix3 import MRtrixError, app, fsl, image, path, run
-
-    from designer2.pipeline.inputs import splitext_
-    from designer2.utils import get_bids_total_readout_time
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
