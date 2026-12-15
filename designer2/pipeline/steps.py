@@ -3,6 +3,7 @@
 import os
 import shutil
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -542,7 +543,7 @@ def _eddy_options(set_seed: bool) -> str:
     return " ".join(opts)
 
 
-def _has_variable(values: list) -> bool:
+def _has_variable(values: Sequence[float]) -> bool:
     """
     Return whether the per-series values (e.g. TE or b-shape) are not all equal.
 
@@ -555,7 +556,9 @@ def _has_variable(values: list) -> bool:
     return values.count(values[0]) != len(values)
 
 
-def _fakeb_grad(bval_paths: list, bvec_paths: list, fakeb: list):
+def _fakeb_grad(
+    bval_paths: Sequence[str], bvec_paths: Sequence[str], fakeb: Sequence[float]
+) -> np.ndarray:
     """
     Build eddy's -eddy_fakeb gradient table: every series' b-values scaled by its factor.
 

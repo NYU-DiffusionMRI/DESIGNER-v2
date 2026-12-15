@@ -1,5 +1,8 @@
 """Unit tests for the pure helpers behind run_eddy's setup section."""
 
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -27,16 +30,24 @@ def test_has_variable(values, expected):
     assert _has_variable(values) is expected
 
 
-def _write_series(tmp_path, name, bvals, bvecs):
+def _fsl_row(values: Iterable[float]) -> str:
+    """Format one row as FSL writes it: whole numbers without a decimal point (0, not 0.0)."""
+    return " ".join(str(int(v)) if float(v).is_integer() else str(v) for v in values)
+
+
+def _write_series(
+    tmp_path: Path, name: str, bvals: Sequence[float], bvecs: Sequence[Sequence[float]]
+) -> tuple[str, str]:
+    """Write <name>.bval (one row) and <name>.bvec (3 rows: x, y, z) in FSL layout."""
     bval, bvec = tmp_path / f"{name}.bval", tmp_path / f"{name}.bvec"
-    np.savetxt(bval, np.atleast_2d(bvals))
-    np.savetxt(bvec, np.asarray(bvecs).T)  # FSL layout: 3 x N
+    bval.write_text(_fsl_row(bvals) + "\n")
+    bvec.write_text("\n".join(_fsl_row(axis) for axis in zip(*bvecs, strict=True)) + "\n")
     return str(bval), str(bvec)
 
 
 def test_fakeb_grad_scales_each_series_and_concatenates(tmp_path):
-    vecs1 = [[0, 0, 0], [1, 0, 0]]
-    vecs2 = [[0, 0, 0], [0, 1, 0], [0, 0, 1]]
+    vecs1 = [[0, 0, 0], [0.6, 0.8, 0]]
+    vecs2 = [[0, 0, 0], [0, -0.6, 0.8], [0, 0, 1]]
     bval1, bvec1 = _write_series(tmp_path, "s1", [0, 1000], vecs1)
     bval2, bvec2 = _write_series(tmp_path, "s2", [0, 1000, 2000], vecs2)
 
@@ -49,7 +60,7 @@ def test_fakeb_grad_scales_each_series_and_concatenates(tmp_path):
 
 def test_fakeb_grad_single_volume_series(tmp_path):
     bval, bvec = _write_series(tmp_path, "b0", [0], [[0, 0, 0]])
-    bval_dw, bvec_dw = _write_series(tmp_path, "dw", [1000, 1000], [[1, 0, 0], [0, 1, 0]])
+    bval_dw, bvec_dw = _write_series(tmp_path, "dw", [1000, 1000], [[0.6, 0.8, 0], [0, 1, 0]])
 
     grad = _fakeb_grad([bval, bval_dw], [bvec, bvec_dw], [1.0, 0.5])
 
