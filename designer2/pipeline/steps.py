@@ -5,6 +5,8 @@ import shutil
 import time
 from pathlib import Path
 
+import numpy as np
+
 from designer2.utils import (
     compute_jacobian_weight_for_rpe_all,
     force_remove,
@@ -553,6 +555,32 @@ def _has_variable(values: list) -> bool:
     return values.count(values[0]) != len(values)
 
 
+def _fakeb_grad(bval_paths: list, bvec_paths: list, fakeb: list):
+    """
+    Build eddy's -eddy_fakeb gradient table: every series' b-values scaled by its factor.
+
+    Args:
+        bval_paths: FSL .bval file per series
+        bvec_paths: FSL .bvec file per series (3 x N each)
+        fakeb: Scaling factor per series
+
+    Returns:
+        (N_total, 4) array: bvec x, y, z and the scaled b-value, series concatenated
+    """
+    fake_bvals = np.array([])
+    for i, bval_path in enumerate(bval_paths):
+        bvals = np.reshape(np.loadtxt(bval_path), (-1))
+        scaled_bvals = bvals * fakeb[i]
+        fake_bvals = np.concatenate((fake_bvals, scaled_bvals))
+
+    all_concatenated_bvecs = np.empty((0, 3))
+    for bvec_path in bvec_paths:
+        bvecs = np.transpose(np.loadtxt(bvec_path))
+        all_concatenated_bvecs = np.vstack((all_concatenated_bvecs, bvecs))
+
+    return np.hstack((all_concatenated_bvecs, fake_bvals[:, np.newaxis]))
+
+
 def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:
     """
     Return the image to take topup's PE b0 from.
@@ -682,18 +710,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                     "The number of bval directories does not match the length of the eddy_fakeb array."
                 )
 
-            fake_bvals = np.array([])
-            for i, bval_path in enumerate(dwi_metadata["bvals"]):
-                bvals = np.reshape(np.loadtxt(bval_path), (-1))
-                scaled_bvals = bvals * eddy_fakeb[i]
-                fake_bvals = np.concatenate((fake_bvals, scaled_bvals))
-
-            all_concatenated_bvecs = np.empty((0, 3))
-            for bvec_path in dwi_metadata["bvecs"]:
-                bvecs = np.transpose(np.loadtxt(bvec_path))
-                all_concatenated_bvecs = np.vstack((all_concatenated_bvecs, bvecs))
-
-            fakeb_grad = np.hstack((all_concatenated_bvecs, fake_bvals[:, np.newaxis]))
+            fakeb_grad = _fakeb_grad(dwi_metadata["bvals"], dwi_metadata["bvecs"], eddy_fakeb)
             fakeb_grad_file = "fakeb_grad.txt"
             np.savetxt(fakeb_grad_file, fakeb_grad, fmt="%0.8f")
             print(
