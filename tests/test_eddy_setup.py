@@ -6,7 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from designer2.pipeline.steps import _eddy_options, _fakeb_grad, _has_variable
+from designer2.pipeline.steps import (
+    RpeMode,
+    _eddy_options,
+    _fakeb_grad,
+    _has_variable,
+    _resolve_rpe_mode,
+)
 
 
 def test_eddy_options_without_seed():
@@ -65,3 +71,28 @@ def test_fakeb_grad_single_volume_series(tmp_path):
     grad = _fakeb_grad([bval, bval_dw], [bvec, bvec_dw], [1.0, 0.5])
 
     np.testing.assert_allclose(grad[:, 3], [0, 500, 500])
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({"rpe_pair": "/data/pa.nii.gz"}, RpeMode.PAIR),
+        ({"rpe_none": True}, RpeMode.NONE),
+        ({"rpe_all": "/data/rpe_dwi.nii.gz"}, RpeMode.ALL),
+        ({"rpe_header": True}, RpeMode.HEADER),
+        ({}, None),
+    ],
+)
+def test_resolve_rpe_mode(kwargs, expected):
+    args = {"rpe_pair": None, "rpe_none": False, "rpe_all": None, "rpe_header": False} | kwargs
+    assert _resolve_rpe_mode(**args) is expected
+
+
+def test_resolve_rpe_mode_rejects_several_options():
+    with pytest.raises(ValueError, match="-rpe_pair, -rpe_none"):
+        _resolve_rpe_mode(rpe_pair="/data/pa.nii.gz", rpe_none=True, rpe_all=None, rpe_header=False)
+
+
+def test_rpe_mode_is_a_str():
+    assert RpeMode.PAIR == "pair"
+    assert f"-rpe_{RpeMode.ALL}" == "-rpe_all"

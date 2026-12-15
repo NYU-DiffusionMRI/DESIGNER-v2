@@ -7,6 +7,7 @@ import shutil
 import time
 import warnings
 from collections.abc import Sequence
+from enum import StrEnum
 from pathlib import Path
 
 import numpy as np
@@ -531,6 +532,49 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
     finalize_single_interpolation(
         eddy_out_prefix, eddy_bvals_file, n_volumes, dwi_metadata, "dwiec.mif"
     )
+
+
+class RpeMode(StrEnum):
+    """How the reverse phase-encoding data for eddy is given: one per -rpe_* option."""
+
+    NONE = "none"  # -rpe_none: no reverse PE data
+    PAIR = "pair"  # -rpe_pair: reverse PE b0 image(s)
+    ALL = "all"  # -rpe_all: a full reverse PE DWI series
+    HEADER = "header"  # -rpe_header: PE scheme read from the image header
+
+
+def _resolve_rpe_mode(
+    rpe_pair: str | None, rpe_none: bool, rpe_all: str | None, rpe_header: bool
+) -> RpeMode | None:
+    """
+    Return the RPE mode from the -rpe_* options.
+
+    The options are mutually exclusive (enforced when the command line is parsed).
+
+    Args:
+        rpe_pair: -rpe_pair image path (the GNC-corrected one, if GNC ran)
+        rpe_none: -rpe_none flag
+        rpe_all: -rpe_all image path
+        rpe_header: -rpe_header flag
+
+    Returns:
+        The mode, or None if no -rpe_* option was given
+
+    Raises:
+        ValueError: if more than one option is set
+    """
+    given = {
+        RpeMode.PAIR: bool(rpe_pair),
+        RpeMode.NONE: rpe_none,
+        RpeMode.ALL: bool(rpe_all),
+        RpeMode.HEADER: rpe_header,
+    }
+    modes = [mode for mode, is_set in given.items() if is_set]
+    if len(modes) > 1:
+        raise ValueError(
+            "only one -rpe_* option may be given, got: " + ", ".join(f"-rpe_{m}" for m in modes)
+        )
+    return modes[0] if modes else None
 
 
 def _eddy_options(set_seed: bool) -> str:
