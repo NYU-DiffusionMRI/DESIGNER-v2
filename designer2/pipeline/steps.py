@@ -524,6 +524,22 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
     )
 
 
+def _eddy_options(set_seed: bool) -> str:
+    """
+    Return the option string passed to every eddy run.
+
+    Args:
+        set_seed: Whether -set_seed is set (adds --initrand for reproducible runs)
+
+    Returns:
+        Space-separated eddy options
+    """
+    opts = ["--cnr_maps", "--repol", "--data_is_shelled"]
+    if set_seed:
+        opts.append("--initrand")
+    return " ".join(opts)
+
+
 def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:
     """
     Return the image to take topup's PE b0 from.
@@ -607,10 +623,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     )
     force_remove("working.nii")
 
-    eddyopts_list = ["--cnr_maps", "--repol", "--data_is_shelled"]
-    if app.ARGS.set_seed:
-        eddyopts_list.append("--initrand")
-    eddyopts = " ".join(eddyopts_list)
+    eddyopts = _eddy_options(app.ARGS.set_seed)
     eddy_exe = resolve_eddy_executable(app.ARGS.eddy_device)
     print(f"... Using eddy executable: {eddy_exe} (-eddy_device {app.ARGS.eddy_device})")
 
