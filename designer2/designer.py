@@ -289,6 +289,7 @@ def usage(cmdline):  # pylint: disable=unused-variable
         help="path to a not yet existing directory you want to save eddy_quad output to",
     )
     rpe_options.add_argument("-eddy_quad_off", action="store_true", help="skip eddy_quad")
+    cmdline.flag_mutually_exclusive_options(["rpe_none", "rpe_pair", "rpe_all", "rpe_header"])
 
     gnc_options = cmdline.add_argument_group("Options for gradient nonlinearity correction")
     gnc_options.add_argument(
