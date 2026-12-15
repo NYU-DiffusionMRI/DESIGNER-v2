@@ -1658,15 +1658,15 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                         )
 
                 else:
-                    run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, rpe_pair))
+                    run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, "b0rpe.mif"))
                     rpe_dir = "b0rpe.nii"
 
             else:
-                run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, rpe_pair))
+                run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, "b0rpe.mif"))
 
             run.command("mrconvert b0pe.mif b0pe.nii")
 
-            if getattr(app.ARGS, "degibbs", False) and (n == 0):
+            if getattr(app.ARGS, "degibbs", False) and (n == 1):
                 # assuming the input data can be the same for forward and reversed phase encoding? ***
                 # the degibbsed image will be called b0_pair_topup_rpg.nii
                 run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
