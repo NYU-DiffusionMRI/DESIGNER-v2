@@ -342,6 +342,14 @@ def execute():  # pylint: disable=unused-variable
     import pandas as pd
     from mrtrix3 import MRtrixError, app, fsl, run  # pylint: disable=no-name-in-module, import-outside-toplevel
 
+    if app.ARGS.eddy and not (
+        app.ARGS.rpe_none or app.ARGS.rpe_pair or app.ARGS.rpe_all or app.ARGS.rpe_header
+    ):
+        raise MRtrixError(
+            "-eddy needs one of -rpe_none, -rpe_pair, -rpe_all or -rpe_header "
+            "to describe the phase-encoding design"
+        )
+
     if app.ARGS.set_seed:
         seed = 42
         np.random.seed(seed)
