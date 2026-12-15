@@ -64,6 +64,12 @@ def build_derived(data: Path, derived: Path) -> None:
     the branch, which is all a regression baseline needs.
       meso_rpe.nii.gz + meso_rpe.json  BIDS route (both sidecars present)
       meso2_rpe.nii.gz (no sidecar)    no-sidecar route, paired with meso_ds2
+
+    D2_rpe_pair/: a 4D -rpe_pair image for the no-sidecar route's multi-b0
+    branches (pa_ds2 is a single 3D b0). -rpe_pair takes b0 volumes only (3D, or
+    4D with one or more b0s), so this holds just the b0s of meso_ds2.
+      meso2_rpe_b0s.nii  the 3 b0s of meso_ds2 (mrconvert -coord 3), with no
+                         sidecar, .bval or .bvec: every volume is taken as b=0
     """
     out = derived / "D2_rpe_all"
     if out.exists():
@@ -84,6 +90,20 @@ def build_derived(data: Path, derived: Path) -> None:
             "D2/meso_ds2 unexpectedly has a sidecar: the no-sidecar route would not be used"
         )
     shutil.copyfile(data / "D2" / "meso_ds2.nii.gz", out / "meso2_rpe.nii.gz")
+
+    out = derived / "D2_rpe_pair"
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    bvals = (data / "D2" / "meso_ds2.bval").read_text().split()
+    b0_idx = [str(i) for i, b in enumerate(bvals) if float(b) == 0]
+    if len(b0_idx) < 2:
+        raise RuntimeError(f"expected several b0s in D2/meso_ds2.bval, got {b0_idx}")
+    subprocess.run(
+        ["mrconvert", "-quiet", str(data / "D2" / "meso_ds2.nii.gz"),
+         "-coord", "3", ",".join(b0_idx), str(out / "meso2_rpe_b0s.nii")],
+        check=True,
+    )  # fmt: skip
 
 
 # Each case returns (options, comma-separated input DWIs).
@@ -116,6 +136,27 @@ def _d2_none_groups(d: Path) -> tuple[list[str], str]:
     # path (one eddy per group, then merged), rpe_none branch
     opts = [*_d2_none(d)[0], "-eddy_groups", "1,2"]
     return opts, _d2_none(d)[1]
+
+
+def _d2_pair_wo_bids(d: Path) -> tuple[list[str], str]:
+    # rpe_pair, no-sidecar route with a single 3D RPE b0 (as in
+    # tests/test_e2e_meso_eddy_wo_bids.py): hand-built topup_acqp.txt (readout 0.1)
+    opts = [
+        "-set_seed", "-eddy", "-eddy_device", "cpu",
+        "-rpe_pair", f"{d}/D2/pa_ds2.nii.gz", "-pf", "6/8", "-pe_dir", "AP",
+    ]  # fmt: skip
+    return opts, f"{d}/D2/meso_ds2.nii.gz,{d}/D2/research_ds2.nii.gz"
+
+
+def _d2_pair_wo_bids_dn_dg(d: Path) -> tuple[list[str], str]:
+    # rpe_pair, no-sidecar route + -denoise -degibbs with a 4D RPE image of 3 b0s
+    # and no gradient table: all volumes taken as b=0, per-b0 degibbs,
+    # population_template rigid average, crop/clean, topup input for several b0s
+    opts = [
+        "-set_seed", "-denoise", "-degibbs", "-eddy", "-eddy_device", "cpu",
+        "-rpe_pair", f"{DERIVED}/D2_rpe_pair/meso2_rpe_b0s.nii", "-pf", "6/8", "-pe_dir", "AP",
+    ]  # fmt: skip
+    return opts, f"{d}/D2/meso_ds2.nii.gz"
 
 
 def _d2_pair_gnc(d: Path) -> tuple[list[str], str]:
@@ -210,12 +251,13 @@ def _d5_pair_groups(d: Path) -> tuple[list[str], str]:
 #     eddy_processing_1/"b0_pair_topup.nii" (literal quotes) -> exit 1 in run_eddy.
 # Extra environment per case, for tools that are not deterministic otherwise.
 # Applied to main and branch runs alike (and recorded in run_case.json).
-#   population_template (rpe_all + -denoise, several RPE b0s): its multi-threaded
+#   population_template (-denoise with several RPE b0s): its multi-threaded
 #   rigid registration sums floats in a varying order, so the template differs
 #   slightly between identical runs and the difference propagates through topup,
 #   eddy and every output. MRTRIX_RNG_SEED does not help; one thread does.
 CASE_ENV = {
     "D2_all_dn_dg": {"MRTRIX_NTHREADS": "1"},
+    "D2_pair_wo_bids_dn_dg": {"MRTRIX_NTHREADS": "1"},
 }
 
 CASES = {
@@ -240,6 +282,14 @@ CASES = {
         "rpe_pair + eddy_groups 1,2, variable TE: grouped path (D5 complex)",
         _d5_pair_groups,
         1,
+    ),
+    "D2_pair_wo_bids": (
+        "rpe_pair, no-sidecar route, single 3D RPE b0: -pe_dir/-pf from CLI (D2 meso2)",
+        _d2_pair_wo_bids,
+    ),
+    "D2_pair_wo_bids_dn_dg": (
+        "rpe_pair, no-sidecar route + denoise + degibbs, 4D RPE of 3 b0s (D2 meso2 + generated)",
+        _d2_pair_wo_bids_dn_dg,
     ),
 }
 

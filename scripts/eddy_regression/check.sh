@@ -10,7 +10,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 REPO=$PWD
-BASE=$REPO/data/eddy_baseline/d2c9adf
+BASE=${BASE:-$REPO/data/eddy_baseline/d2c9adf}  # override to build extra cases elsewhere
 COMMIT=HEAD
 BUILD=0
 [ "${1:-}" = "-b" ] && { BUILD=1; shift; }
