@@ -794,6 +794,408 @@ def _frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_met
     return bidslist, rpe_bids_path
 
 
+def _eddy_rpe_none(
+    dwi_metadata: dict,
+    eddy_proc_dir: Path,
+    pe_dir: str,
+    eddy_exe: str,
+    eddyopts: str,
+    fakeb_grad_file: str | None,
+    gnc_enabled: bool,
+) -> None:
+    """
+    Run eddy without reverse phase-encoding data (-rpe_none): motion and eddy-current correction only.
+    """
+    from mrtrix3 import app, run
+
+    # Create brain mask from mean b0 for eddy
+    run.command(
+        f'dwiextract -bzero working.mif - | mrmath - mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
+    )
+    b0_brain_mask = run_skullstrip(
+        f"{eddy_proc_dir}/b0_mean.nii",
+        f"{eddy_proc_dir}/b0_brain",
+        app.ARGS.skullstrip_backend,
+    )
+
+    # Call eddy
+    pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
+    fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
+    run_fsl_eddy(
+        "working.mif",
+        "dwiec.mif",
+        b0_brain_mask,
+        eddy_proc_dir,
+        eddy_exe=eddy_exe,
+        eddy_opts=eddyopts,
+        pe_dir=pe_dir_arg,
+        grad_file=fakeb_grad_arg,
+        readout_time=dwi_metadata.get("readout_time"),
+        dfields=gnc_enabled,
+    )
+
+    if gnc_enabled:
+        finalize_gnc_single_interpolation(eddy_proc_dir, dwi_metadata)
+
+
+def _eddy_rpe_all(
+    dwi_metadata: dict,
+    eddy_proc_dir: Path,
+    pe_dir: str,
+    stride: str,
+    fsl_suffix: str,
+    eddy_exe: str,
+    eddyopts: str,
+    fakeb_grad_file: str | None,
+) -> None:
+    """
+    Run topup + eddy with a full reverse-PE DWI series (-rpe_all), then recombine each volume pair.
+    """
+    from mrtrix3 import MRtrixError, app, image, run
+
+    rpe_dir = app.ARGS.rpe_all
+
+    # run an initial topup to create a brain mask
+    run.command("mrconvert -export_grad_mrtrix grad.txt dwi.mif tmp.mif", show=False)
+
+    # if user wants to denoise their data
+    if app.ARGS.denoise:
+        run.command("dwiextract -bzero dwidn.mif - | mrconvert -coord 3 0 - b0pe.mif")
+    else:
+        run.command("dwiextract -bzero dwi.mif - | mrconvert -coord 3 0 - b0pe.mif")
+
+    bidslist = dwi_metadata["bidslist"]
+    rpe_fpath = splitext_(app.ARGS.rpe_all)[0]
+    rpe_bids_path = rpe_fpath + ".json"
+
+    if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
+        run.command(
+            'mrconvert -grad grad.txt -strides "%s" -json_import "%s" "%s" dwirpe.mif'
+            % (stride, rpe_bids_path, app.ARGS.rpe_all)
+        )
+        run.command("dwiextract -bzero dwirpe.mif b0rpe.mif")
+        run.command("mrconvert -coord 3 0 b0rpe.mif b0rpe_0.mif")
+        run.command("mrinfo b0pe.mif -export_pe_eddy topup_config_1.txt topup_indicies_1.txt")
+        run.command("mrinfo b0rpe_0.mif -export_pe_eddy topup_config_2.txt topup_indicies_2.txt")
+        filenames = ["topup_config_1.txt", "topup_config_2.txt"]
+        with open("topup_acqp.txt", "w") as outfile:
+            for fname in filenames:
+                with open(fname) as infile:
+                    outfile.write(infile.read())
+        # run.command('mrconvert b0rpe.mif b0rpe.nii')
+    else:
+        acqp = np.zeros((2, 3))
+        if "i" in pe_dir:
+            acqp[:, 0] = 1
+        if "j" in pe_dir:
+            acqp[:, 1] = 1
+        if "k" in pe_dir:
+            acqp[:, 2] = 1
+        if "-" in pe_dir:
+            acqp[0, :] = -acqp[0, :]
+        else:
+            acqp[1, :] = -acqp[1, :]
+
+        acqp[acqp == -0] = 0
+        acqp = np.hstack((acqp, np.array([0.1, 0.1])[..., None]))
+        np.savetxt("topup_acqp.txt", acqp, fmt="%1.2f")
+
+        run.command(
+            'mrconvert -strides "%s" -grad grad.txt "%s" dwirpe.mif' % (stride, app.ARGS.rpe_all)
+        )
+        run.command("dwiextract -bzero dwirpe.mif b0rpe.mif")
+        # run.command('dwiextract -bzero dwirpe.mif - | mrconvert -strides "%s" -coord 3 0 - b0rpe.nii' %
+        #             (stride))
+
+    rpe_size = [int(s) for s in image.Header("b0rpe.mif").size()]
+    n = 1
+    if len(rpe_size) == 4:
+        n = rpe_size[-1]  # number of rpe b0s
+        # we may dg or dn rpe b0 if there are multiple rpe b0
+        if n > 1:
+            # if degibbs
+            if app.ARGS.degibbs:
+                # degibbs individual rpe b0
+                run_degibbs_flexible(
+                    "b0rpe.mif",
+                    dwi_metadata["pf"],
+                    dwi_metadata["pe_dir"],
+                    dwi_metadata["stride"],
+                    output_prefix=f"{eddy_proc_dir}/b0rpe",
+                )
+                rpe_dir = f"{eddy_proc_dir}/b0rpe_rpg.nii"
+
+            # if denoise
+            if app.ARGS.denoise:
+                # extract each rpe b0 into individual volumes
+                rpeb0s_dir = Path("eddy_processing/rpe_b0s")
+                rpeb0s_dir.mkdir(parents=True, exist_ok=True)
+                rpelist = ""
+                for i in range(n):
+                    run.command(
+                        ' mrconvert "%s" -coord 3 %s "%s"/rpeb0_%s.nii '
+                        % (rpe_dir, str(i), rpeb0s_dir, str(i))
+                    )
+                    if i != 0:
+                        rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
+                    else:
+                        rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
+                # rigid register to unbiased population template
+                run.command(
+                    'population_template "%s" -type rigid -transformed_dir "%s"/transformed "%s"/template.nii '
+                    % (rpeb0s_dir, rpeb0s_dir, rpeb0s_dir)
+                )
+                # merge to 4D rpe and average to denoise
+                rpelist_new = glob.glob(os.path.join(rpeb0s_dir, "transformed/rpeb0*"))
+                rpelist_transformed = " ".join(rpelist_new)
+                run.command(
+                    'mrcat -axis 3 %s - | mrmath - mean - -axis 3 | mrconvert - -strides "%s" "%s"/b0rpe_denoise.nii '
+                    % (rpelist_transformed, stride, eddy_proc_dir)
+                )
+                rpe_dir = f"{eddy_proc_dir}/b0rpe_denoise.nii"
+                # population_template pads its output grid with a fixed margin
+                # (10 voxels/side) meant for inter-subject registration deviation;
+                # since these are repeat b0 volumes of the same subject/session,
+                # that margin has no source data and is left as NaN, which topup
+                # cannot tolerate downstream. Reslice back onto the original
+                # native grid to discard it.
+                run.command(
+                    'mrtransform "%s" -template "%s/rpeb0_0.nii" "%s/b0rpe_denoise_crop.nii"'
+                    % (rpe_dir, rpeb0s_dir, eddy_proc_dir)
+                )
+                rpe_dir = f"{eddy_proc_dir}/b0rpe_denoise_crop.nii"
+                # the rigid registration's own small rotation/translation can still
+                # leave a thin NaN sliver at the FOV edges even after cropping back
+                # to the native grid; zero it out since topup tolerates no NaN at all
+                run.command(
+                    'mrcalc "%s" -finite "%s" 0 -if "%s/b0rpe_denoise_clean.nii"'
+                    % (rpe_dir, rpe_dir, eddy_proc_dir)
+                )
+                rpe_dir = f"{eddy_proc_dir}/b0rpe_denoise_clean.nii"
+                run.command('mrconvert "%s" -strides "%s" b0rpe.nii' % (rpe_dir, stride))
+
+            # take the first rpe b0
+            rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
+            if len(rpe_size) == 4:
+                run.command('mrconvert "%s" -coord 3 0 -strides "%s" b0rpe.nii' % (rpe_dir, stride))
+
+        else:
+            run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, "b0rpe.mif"))
+            rpe_dir = "b0rpe.nii"
+
+    else:
+        run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, "b0rpe.mif"))
+
+    run.command("mrconvert b0pe.mif b0pe.nii")
+
+    if app.ARGS.degibbs and (n == 1):
+        # assuming the input data can be the same for forward and reversed phase encoding? ***
+        # the degibbsed image will be called b0_pair_topup_rpg.nii
+        run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
+        run.command("mrcat -axis 3 b0pe.mif b0rpe2pe.nii.gz b0_pair_topup.nii")
+        run_degibbs_flexible(
+            "b0_pair_topup.nii",
+            dwi_metadata["pf"],
+            dwi_metadata["pe_dir"],
+            dwi_metadata["stride"],
+            output_prefix=f"{eddy_proc_dir}/b0_pair_topup",
+        )
+    elif app.ARGS.degibbs and (n > 1):
+        # degibbs pe only
+        run.command("mrcat -axis 3 b0pe.nii b0pe.nii b0_pair_topup_temp.nii")
+        run_degibbs_flexible(
+            "b0_pair_topup_temp.nii",
+            dwi_metadata["pf"],
+            dwi_metadata["pe_dir"],
+            dwi_metadata["stride"],
+            output_prefix="b0_pair_topup_temp",
+        )
+        run.command("mrconvert b0_pair_topup_temp_rpg.nii -coord 3 0 b0pe_rpg.nii")
+        run.command("flirt -in b0rpe.nii -ref b0pe_rpg.nii -dof 6 -out b0rpe2pe.nii.gz")
+        run.command(
+            'mrcat -axis 3 b0pe_rpg.nii b0rpe2pe.nii.gz "%s"'
+            % (f"{eddy_proc_dir}/b0_pair_topup_rpg.nii")
+        )
+        run.function(os.remove, "b0_pair_topup_temp.nii", show=False)
+        run.function(os.remove, "b0_pair_topup_temp_rpg.nii", show=False)
+    else:
+        run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
+        run.command("mrcat -axis 3 b0pe.mif b0rpe2pe.nii.gz b0_pair_topup.nii")
+
+    run.command("mrcat -axis 3 working.mif dwirpe.mif dwipe_rpe.mif")
+
+    if app.ARGS.degibbs:
+        topupinputfile = "b0_pair_topup_rpg.nii"
+    else:
+        topupinputfile = "b0_pair_topup.nii"
+        # Move intermediate files into scratch directory
+        run.command("mv b0_pair_topup.nii eddy_processing/")
+    run.command("mv topup_acqp.txt eddy_processing/")
+    # Create manual PE scheme for concatenated data only when BIDS doesn't exist
+    # (when BIDS exists, PE info is already in working.mif and dwirpe.mif headers)
+    if not (os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path)):
+        n_vols_fwd = int(image.Header("working.mif").size()[3])
+        n_vols_rev = int(image.Header("dwirpe.mif").size()[3])
+        pe_scheme_path = f"{eddy_proc_dir}/dwi_manual_pe_scheme.txt"
+        write_rpe_all_pe_scheme(pe_scheme_path, pe_dir, n_vols_fwd, n_vols_rev)
+
+        # Import PE scheme into concatenated image
+        run.command(
+            f"mrconvert dwipe_rpe.mif -import_pe_table {pe_scheme_path} dwipe_rpe_with_pe.mif"
+        )
+        run.command("mv dwipe_rpe_with_pe.mif dwipe_rpe.mif")
+
+    # Run topup and prepare mask for eddy
+    readout_time_arg = None
+    if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
+        n_vols_rev = int(image.Header("dwirpe.mif").size()[3])
+        readout_time_arg = (
+            list(np.asarray(dwi_metadata.get("readout_time")).tolist())
+            + [get_bids_total_readout_time(rpe_bids_path)] * n_vols_rev
+        )
+    brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
+        f"{eddy_proc_dir}/{topupinputfile}",
+        pe_dir,
+        "topup_results",
+        fsl_suffix,
+        eddy_proc_dir,
+        app.ARGS.skullstrip_backend,
+        acqp_file=f"{eddy_proc_dir}/topup_acqp.txt",
+        include_field_map=True,
+    )
+
+    # Call eddy (PE info now in dwipe_rpe.mif header)
+    fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
+    run_fsl_eddy(
+        "dwipe_rpe.mif",
+        "dwiec.mif",
+        brain_mask,
+        eddy_proc_dir,
+        eddy_exe=eddy_exe,
+        eddy_opts=eddyopts,
+        grad_file=fakeb_grad_arg,
+        topup_prefix=topup_prefix,
+        readout_time=readout_time_arg,
+    )
+
+    # Volume recombination with distortion-based weighting
+    # Eddy outputs 2N volumes (N forward + N reverse PE), which we combine
+    # into N volumes using Jacobian weights for optimal SNR (Skare & Bammer 2010)
+    n_vols = int(image.Header("working.mif").size()[3])
+
+    # Load phase encoding parameters and get field map from topup
+    eddy_config = np.loadtxt(f"{eddy_proc_dir}/eddy_config.txt")
+    if eddy_config.ndim == 1 or eddy_config.shape[0] != 2:
+        raise MRtrixError(
+            f"Expected 2 PE directions for -rpe_all, got {eddy_config.shape[0] if eddy_config.ndim > 1 else 1}"
+        )
+
+    field_map = f"{topup_prefix}_field_map.nii.gz"
+
+    # Compute Jacobian-based weights for forward and reverse PE acquisitions
+    compute_jacobian_weight_for_rpe_all(field_map, eddy_config[0], "fwd", eddy_proc_dir)
+    compute_jacobian_weight_for_rpe_all(field_map, eddy_config[1], "rev", eddy_proc_dir)
+
+    # Combine each volume pair using formula: (I_fwd*w_fwd + I_rev*w_rev) / (w_fwd + w_rev)
+    app.console(f"Combining {n_vols} volume pairs with distortion-based weighting")
+    weight_fwd = f"{eddy_proc_dir}/weight_fwd.mif"
+    weight_rev = f"{eddy_proc_dir}/weight_rev.mif"
+    combined_files = []
+    for i in range(n_vols):
+        run.command(f"mrconvert dwiec.mif vol_fwd.mif -coord 3 {i}", show=False)
+        run.command(f"mrconvert dwiec.mif vol_rev.mif -coord 3 {i + n_vols}", show=False)
+        combined_file = f"combined{i}.mif"
+        run.command(
+            f"mrcalc vol_fwd.mif {weight_fwd} -mult "
+            f"vol_rev.mif {weight_rev} -mult -add "
+            f"{weight_fwd} {weight_rev} -add -divide 0.0 -max {combined_file}",
+            show=False,
+        )
+        combined_files.append(combined_file)
+        run.function(os.remove, "vol_fwd.mif", show=False)
+        run.function(os.remove, "vol_rev.mif", show=False)
+
+    # Concatenate combined volumes and cleanup
+    combined_list = " ".join(combined_files)
+    run.command(f"mrcat {combined_list} dwiec_combined.mif -axis 3")
+    for f in combined_files:
+        run.function(os.remove, f, show=False)
+    run.function(os.remove, weight_fwd)
+    run.function(os.remove, weight_rev)
+    run.command("mv dwiec_combined.mif dwiec.mif")
+    run.function(os.remove, "tmp.mif")
+
+
+def _frozen_eddy_rpe_header(
+    dwi_metadata: dict,
+    eddy_proc_dir: Path,
+    pe_dir: str,
+    fsl_suffix: str,
+    eddy_exe: str,
+    eddyopts: str,
+    fakeb_grad_file: str | None,
+) -> None:
+    """
+    FROZEN (-rpe_header is broken on main and slated for removal, see #186): do not refactor or fix; moved out of run_eddy unchanged.
+
+    Run topup + eddy using the PE scheme from the image header (-rpe_header).
+    """
+    from mrtrix3 import app, run
+
+    # Extract PE information from header and identify opposing PE volumes
+    run.command(f'mrinfo -export_pe_table working.mif "{eddy_proc_dir}/pe_scheme.txt"')
+
+    # Extract b0 volumes for topup (first volume of each unique PE direction)
+    # This assumes the image has opposing PE directions in the header
+    run.command(
+        f'dwiextract -bzero working.mif - | mrconvert -coord 3 0,1 - "{eddy_proc_dir}/b0_pair_topup.nii"'
+    )
+
+    # Create brain mask from mean b0
+    run.command(
+        f'mrmath "{eddy_proc_dir}/b0_pair_topup.nii" mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
+    )
+    run_skullstrip(
+        f"{eddy_proc_dir}/b0_mean.nii",
+        f"{eddy_proc_dir}/b0_brain",
+        app.ARGS.skullstrip_backend,
+    )
+
+    topupinputfile = "b0_pair_topup.nii"
+
+    # Extract PE info for topup from the b0 volumes
+    run.command(
+        f'dwiextract -bzero working.mif - | mrinfo -export_pe_eddy "{eddy_proc_dir}/topup_config.txt" "{eddy_proc_dir}/topup_indices.txt" -'
+    )
+
+    # Run topup and prepare mask for eddy
+    brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
+        f"{eddy_proc_dir}/{topupinputfile}",
+        pe_dir,
+        "topup_results",
+        fsl_suffix,
+        eddy_proc_dir,
+        app.ARGS.skullstrip_backend,
+        acqp_file=f"{eddy_proc_dir}/topup_config.txt",
+    )
+
+    # Call eddy
+    pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
+    fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
+    run_fsl_eddy(
+        "working.mif",
+        "dwiec.mif",
+        brain_mask,
+        eddy_proc_dir,
+        eddy_exe=eddy_exe,
+        eddy_opts=eddyopts,
+        pe_dir=pe_dir_arg,
+        grad_file=fakeb_grad_arg,
+        topup_prefix=topup_prefix,
+        readout_time=dwi_metadata.get("readout_time"),
+    )
+
+
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     from mrtrix3 import MRtrixError, app, fsl, image, path, run
 
@@ -1493,367 +1895,37 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 finalize_gnc_single_interpolation(eddy_proc_dir, dwi_metadata)
 
         elif rpe_mode is RpeMode.NONE:
-            # Create brain mask from mean b0 for eddy
-            run.command(
-                f'dwiextract -bzero working.mif - | mrmath - mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
-            )
-            b0_brain_mask = run_skullstrip(
-                f"{eddy_proc_dir}/b0_mean.nii",
-                f"{eddy_proc_dir}/b0_brain",
-                app.ARGS.skullstrip_backend,
-            )
-
-            # Call eddy
-            pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
-            fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
-            run_fsl_eddy(
-                "working.mif",
-                "dwiec.mif",
-                b0_brain_mask,
-                eddy_proc_dir,
+            _eddy_rpe_none(
+                dwi_metadata=dwi_metadata,
+                eddy_proc_dir=eddy_proc_dir,
+                pe_dir=pe_dir,
                 eddy_exe=eddy_exe,
-                eddy_opts=eddyopts,
-                pe_dir=pe_dir_arg,
-                grad_file=fakeb_grad_arg,
-                readout_time=dwi_metadata.get("readout_time"),
-                dfields=gnc_enabled,
+                eddyopts=eddyopts,
+                fakeb_grad_file=fakeb_grad_file,
+                gnc_enabled=gnc_enabled,
             )
-
-            if gnc_enabled:
-                finalize_gnc_single_interpolation(eddy_proc_dir, dwi_metadata)
 
         elif rpe_mode is RpeMode.ALL:
-            rpe_dir = app.ARGS.rpe_all
-
-            # run an initial topup to create a brain mask
-            run.command("mrconvert -export_grad_mrtrix grad.txt dwi.mif tmp.mif", show=False)
-
-            # if user wants to denoise their data
-            if app.ARGS.denoise:
-                run.command("dwiextract -bzero dwidn.mif - | mrconvert -coord 3 0 - b0pe.mif")
-            else:
-                run.command("dwiextract -bzero dwi.mif - | mrconvert -coord 3 0 - b0pe.mif")
-
-            bidslist = dwi_metadata["bidslist"]
-            rpe_fpath = splitext_(app.ARGS.rpe_all)[0]
-            rpe_bids_path = rpe_fpath + ".json"
-
-            if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
-                run.command(
-                    'mrconvert -grad grad.txt -strides "%s" -json_import "%s" "%s" dwirpe.mif'
-                    % (stride, rpe_bids_path, app.ARGS.rpe_all)
-                )
-                run.command("dwiextract -bzero dwirpe.mif b0rpe.mif")
-                run.command("mrconvert -coord 3 0 b0rpe.mif b0rpe_0.mif")
-                run.command(
-                    "mrinfo b0pe.mif -export_pe_eddy topup_config_1.txt topup_indicies_1.txt"
-                )
-                run.command(
-                    "mrinfo b0rpe_0.mif -export_pe_eddy topup_config_2.txt topup_indicies_2.txt"
-                )
-                filenames = ["topup_config_1.txt", "topup_config_2.txt"]
-                with open("topup_acqp.txt", "w") as outfile:
-                    for fname in filenames:
-                        with open(fname) as infile:
-                            outfile.write(infile.read())
-                # run.command('mrconvert b0rpe.mif b0rpe.nii')
-            else:
-                acqp = np.zeros((2, 3))
-                if "i" in pe_dir:
-                    acqp[:, 0] = 1
-                if "j" in pe_dir:
-                    acqp[:, 1] = 1
-                if "k" in pe_dir:
-                    acqp[:, 2] = 1
-                if "-" in pe_dir:
-                    acqp[0, :] = -acqp[0, :]
-                else:
-                    acqp[1, :] = -acqp[1, :]
-
-                acqp[acqp == -0] = 0
-                acqp = np.hstack((acqp, np.array([0.1, 0.1])[..., None]))
-                np.savetxt("topup_acqp.txt", acqp, fmt="%1.2f")
-
-                run.command(
-                    'mrconvert -strides "%s" -grad grad.txt "%s" dwirpe.mif'
-                    % (stride, app.ARGS.rpe_all)
-                )
-                run.command("dwiextract -bzero dwirpe.mif b0rpe.mif")
-                # run.command('dwiextract -bzero dwirpe.mif - | mrconvert -strides "%s" -coord 3 0 - b0rpe.nii' %
-                #             (stride))
-
-            rpe_size = [int(s) for s in image.Header("b0rpe.mif").size()]
-            n = 1
-            if len(rpe_size) == 4:
-                n = rpe_size[-1]  # number of rpe b0s
-                # we may dg or dn rpe b0 if there are multiple rpe b0
-                if n > 1:
-                    # if degibbs
-                    if app.ARGS.degibbs:
-                        # degibbs individual rpe b0
-                        run_degibbs_flexible(
-                            "b0rpe.mif",
-                            dwi_metadata["pf"],
-                            dwi_metadata["pe_dir"],
-                            dwi_metadata["stride"],
-                            output_prefix=f"{eddy_proc_dir}/b0rpe",
-                        )
-                        rpe_dir = f"{eddy_proc_dir}/b0rpe_rpg.nii"
-
-                    # if denoise
-                    if app.ARGS.denoise:
-                        # extract each rpe b0 into individual volumes
-                        rpeb0s_dir = Path("eddy_processing/rpe_b0s")
-                        rpeb0s_dir.mkdir(parents=True, exist_ok=True)
-                        rpelist = ""
-                        for i in range(n):
-                            run.command(
-                                ' mrconvert "%s" -coord 3 %s "%s"/rpeb0_%s.nii '
-                                % (rpe_dir, str(i), rpeb0s_dir, str(i))
-                            )
-                            if i != 0:
-                                rpelist = rpelist + f" {rpeb0s_dir}/rpeb0_{str(i)}.nii"
-                            else:
-                                rpelist = f"{rpeb0s_dir}/rpeb0_{str(i)}.nii"
-                        # rigid register to unbiased population template
-                        run.command(
-                            'population_template "%s" -type rigid -transformed_dir "%s"/transformed "%s"/template.nii '
-                            % (rpeb0s_dir, rpeb0s_dir, rpeb0s_dir)
-                        )
-                        # merge to 4D rpe and average to denoise
-                        rpelist_new = glob.glob(os.path.join(rpeb0s_dir, "transformed/rpeb0*"))
-                        rpelist_transformed = " ".join(rpelist_new)
-                        run.command(
-                            'mrcat -axis 3 %s - | mrmath - mean - -axis 3 | mrconvert - -strides "%s" "%s"/b0rpe_denoise.nii '
-                            % (rpelist_transformed, stride, eddy_proc_dir)
-                        )
-                        rpe_dir = f"{eddy_proc_dir}/b0rpe_denoise.nii"
-                        # population_template pads its output grid with a fixed margin
-                        # (10 voxels/side) meant for inter-subject registration deviation;
-                        # since these are repeat b0 volumes of the same subject/session,
-                        # that margin has no source data and is left as NaN, which topup
-                        # cannot tolerate downstream. Reslice back onto the original
-                        # native grid to discard it.
-                        run.command(
-                            'mrtransform "%s" -template "%s/rpeb0_0.nii" "%s/b0rpe_denoise_crop.nii"'
-                            % (rpe_dir, rpeb0s_dir, eddy_proc_dir)
-                        )
-                        rpe_dir = f"{eddy_proc_dir}/b0rpe_denoise_crop.nii"
-                        # the rigid registration's own small rotation/translation can still
-                        # leave a thin NaN sliver at the FOV edges even after cropping back
-                        # to the native grid; zero it out since topup tolerates no NaN at all
-                        run.command(
-                            'mrcalc "%s" -finite "%s" 0 -if "%s/b0rpe_denoise_clean.nii"'
-                            % (rpe_dir, rpe_dir, eddy_proc_dir)
-                        )
-                        rpe_dir = f"{eddy_proc_dir}/b0rpe_denoise_clean.nii"
-                        run.command('mrconvert "%s" -strides "%s" b0rpe.nii' % (rpe_dir, stride))
-
-                    # take the first rpe b0
-                    rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
-                    if len(rpe_size) == 4:
-                        run.command(
-                            'mrconvert "%s" -coord 3 0 -strides "%s" b0rpe.nii' % (rpe_dir, stride)
-                        )
-
-                else:
-                    run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, "b0rpe.mif"))
-                    rpe_dir = "b0rpe.nii"
-
-            else:
-                run.command('mrconvert -strides "%s" "%s" b0rpe.nii' % (stride, "b0rpe.mif"))
-
-            run.command("mrconvert b0pe.mif b0pe.nii")
-
-            if app.ARGS.degibbs and (n == 1):
-                # assuming the input data can be the same for forward and reversed phase encoding? ***
-                # the degibbsed image will be called b0_pair_topup_rpg.nii
-                run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
-                run.command("mrcat -axis 3 b0pe.mif b0rpe2pe.nii.gz b0_pair_topup.nii")
-                run_degibbs_flexible(
-                    "b0_pair_topup.nii",
-                    dwi_metadata["pf"],
-                    dwi_metadata["pe_dir"],
-                    dwi_metadata["stride"],
-                    output_prefix=f"{eddy_proc_dir}/b0_pair_topup",
-                )
-            elif app.ARGS.degibbs and (n > 1):
-                # degibbs pe only
-                run.command("mrcat -axis 3 b0pe.nii b0pe.nii b0_pair_topup_temp.nii")
-                run_degibbs_flexible(
-                    "b0_pair_topup_temp.nii",
-                    dwi_metadata["pf"],
-                    dwi_metadata["pe_dir"],
-                    dwi_metadata["stride"],
-                    output_prefix="b0_pair_topup_temp",
-                )
-                run.command("mrconvert b0_pair_topup_temp_rpg.nii -coord 3 0 b0pe_rpg.nii")
-                run.command("flirt -in b0rpe.nii -ref b0pe_rpg.nii -dof 6 -out b0rpe2pe.nii.gz")
-                run.command(
-                    'mrcat -axis 3 b0pe_rpg.nii b0rpe2pe.nii.gz "%s"'
-                    % (f"{eddy_proc_dir}/b0_pair_topup_rpg.nii")
-                )
-                run.function(os.remove, "b0_pair_topup_temp.nii", show=False)
-                run.function(os.remove, "b0_pair_topup_temp_rpg.nii", show=False)
-            else:
-                run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
-                run.command("mrcat -axis 3 b0pe.mif b0rpe2pe.nii.gz b0_pair_topup.nii")
-
-            run.command("mrcat -axis 3 working.mif dwirpe.mif dwipe_rpe.mif")
-
-            if app.ARGS.degibbs:
-                topupinputfile = "b0_pair_topup_rpg.nii"
-            else:
-                topupinputfile = "b0_pair_topup.nii"
-                # Move intermediate files into scratch directory
-                run.command("mv b0_pair_topup.nii eddy_processing/")
-            run.command("mv topup_acqp.txt eddy_processing/")
-            # Create manual PE scheme for concatenated data only when BIDS doesn't exist
-            # (when BIDS exists, PE info is already in working.mif and dwirpe.mif headers)
-            if not (os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path)):
-                n_vols_fwd = int(image.Header("working.mif").size()[3])
-                n_vols_rev = int(image.Header("dwirpe.mif").size()[3])
-                pe_scheme_path = f"{eddy_proc_dir}/dwi_manual_pe_scheme.txt"
-                write_rpe_all_pe_scheme(pe_scheme_path, pe_dir, n_vols_fwd, n_vols_rev)
-
-                # Import PE scheme into concatenated image
-                run.command(
-                    f"mrconvert dwipe_rpe.mif -import_pe_table {pe_scheme_path} dwipe_rpe_with_pe.mif"
-                )
-                run.command("mv dwipe_rpe_with_pe.mif dwipe_rpe.mif")
-
-            # Run topup and prepare mask for eddy
-            readout_time_arg = None
-            if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
-                n_vols_rev = int(image.Header("dwirpe.mif").size()[3])
-                readout_time_arg = (
-                    list(np.asarray(dwi_metadata.get("readout_time")).tolist())
-                    + [get_bids_total_readout_time(rpe_bids_path)] * n_vols_rev
-                )
-            brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
-                f"{eddy_proc_dir}/{topupinputfile}",
-                pe_dir,
-                "topup_results",
-                fsl_suffix,
-                eddy_proc_dir,
-                app.ARGS.skullstrip_backend,
-                acqp_file=f"{eddy_proc_dir}/topup_acqp.txt",
-                include_field_map=True,
-            )
-
-            # Call eddy (PE info now in dwipe_rpe.mif header)
-            fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
-            run_fsl_eddy(
-                "dwipe_rpe.mif",
-                "dwiec.mif",
-                brain_mask,
-                eddy_proc_dir,
+            _eddy_rpe_all(
+                dwi_metadata=dwi_metadata,
+                eddy_proc_dir=eddy_proc_dir,
+                pe_dir=pe_dir,
+                stride=stride,
+                fsl_suffix=fsl_suffix,
                 eddy_exe=eddy_exe,
-                eddy_opts=eddyopts,
-                grad_file=fakeb_grad_arg,
-                topup_prefix=topup_prefix,
-                readout_time=readout_time_arg,
+                eddyopts=eddyopts,
+                fakeb_grad_file=fakeb_grad_file,
             )
-
-            # Volume recombination with distortion-based weighting
-            # Eddy outputs 2N volumes (N forward + N reverse PE), which we combine
-            # into N volumes using Jacobian weights for optimal SNR (Skare & Bammer 2010)
-            n_vols = int(image.Header("working.mif").size()[3])
-
-            # Load phase encoding parameters and get field map from topup
-            eddy_config = np.loadtxt(f"{eddy_proc_dir}/eddy_config.txt")
-            if eddy_config.ndim == 1 or eddy_config.shape[0] != 2:
-                raise MRtrixError(
-                    f"Expected 2 PE directions for -rpe_all, got {eddy_config.shape[0] if eddy_config.ndim > 1 else 1}"
-                )
-
-            field_map = f"{topup_prefix}_field_map.nii.gz"
-
-            # Compute Jacobian-based weights for forward and reverse PE acquisitions
-            compute_jacobian_weight_for_rpe_all(field_map, eddy_config[0], "fwd", eddy_proc_dir)
-            compute_jacobian_weight_for_rpe_all(field_map, eddy_config[1], "rev", eddy_proc_dir)
-
-            # Combine each volume pair using formula: (I_fwd*w_fwd + I_rev*w_rev) / (w_fwd + w_rev)
-            app.console(f"Combining {n_vols} volume pairs with distortion-based weighting")
-            weight_fwd = f"{eddy_proc_dir}/weight_fwd.mif"
-            weight_rev = f"{eddy_proc_dir}/weight_rev.mif"
-            combined_files = []
-            for i in range(n_vols):
-                run.command(f"mrconvert dwiec.mif vol_fwd.mif -coord 3 {i}", show=False)
-                run.command(f"mrconvert dwiec.mif vol_rev.mif -coord 3 {i + n_vols}", show=False)
-                combined_file = f"combined{i}.mif"
-                run.command(
-                    f"mrcalc vol_fwd.mif {weight_fwd} -mult "
-                    f"vol_rev.mif {weight_rev} -mult -add "
-                    f"{weight_fwd} {weight_rev} -add -divide 0.0 -max {combined_file}",
-                    show=False,
-                )
-                combined_files.append(combined_file)
-                run.function(os.remove, "vol_fwd.mif", show=False)
-                run.function(os.remove, "vol_rev.mif", show=False)
-
-            # Concatenate combined volumes and cleanup
-            combined_list = " ".join(combined_files)
-            run.command(f"mrcat {combined_list} dwiec_combined.mif -axis 3")
-            for f in combined_files:
-                run.function(os.remove, f, show=False)
-            run.function(os.remove, weight_fwd)
-            run.function(os.remove, weight_rev)
-            run.command("mv dwiec_combined.mif dwiec.mif")
-            run.function(os.remove, "tmp.mif")
 
         elif rpe_mode is RpeMode.HEADER:
-            # Extract PE information from header and identify opposing PE volumes
-            run.command(f'mrinfo -export_pe_table working.mif "{eddy_proc_dir}/pe_scheme.txt"')
-
-            # Extract b0 volumes for topup (first volume of each unique PE direction)
-            # This assumes the image has opposing PE directions in the header
-            run.command(
-                f'dwiextract -bzero working.mif - | mrconvert -coord 3 0,1 - "{eddy_proc_dir}/b0_pair_topup.nii"'
-            )
-
-            # Create brain mask from mean b0
-            run.command(
-                f'mrmath "{eddy_proc_dir}/b0_pair_topup.nii" mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
-            )
-            run_skullstrip(
-                f"{eddy_proc_dir}/b0_mean.nii",
-                f"{eddy_proc_dir}/b0_brain",
-                app.ARGS.skullstrip_backend,
-            )
-
-            topupinputfile = "b0_pair_topup.nii"
-
-            # Extract PE info for topup from the b0 volumes
-            run.command(
-                f'dwiextract -bzero working.mif - | mrinfo -export_pe_eddy "{eddy_proc_dir}/topup_config.txt" "{eddy_proc_dir}/topup_indices.txt" -'
-            )
-
-            # Run topup and prepare mask for eddy
-            brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
-                f"{eddy_proc_dir}/{topupinputfile}",
-                pe_dir,
-                "topup_results",
-                fsl_suffix,
-                eddy_proc_dir,
-                app.ARGS.skullstrip_backend,
-                acqp_file=f"{eddy_proc_dir}/topup_config.txt",
-            )
-
-            # Call eddy
-            pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
-            fakeb_grad_arg = fakeb_grad_file if app.ARGS.eddy_fakeb is not None else None
-            run_fsl_eddy(
-                "working.mif",
-                "dwiec.mif",
-                brain_mask,
-                eddy_proc_dir,
+            _frozen_eddy_rpe_header(
+                dwi_metadata=dwi_metadata,
+                eddy_proc_dir=eddy_proc_dir,
+                pe_dir=pe_dir,
+                fsl_suffix=fsl_suffix,
                 eddy_exe=eddy_exe,
-                eddy_opts=eddyopts,
-                pe_dir=pe_dir_arg,
-                grad_file=fakeb_grad_arg,
-                topup_prefix=topup_prefix,
-                readout_time=dwi_metadata.get("readout_time"),
+                eddyopts=eddyopts,
+                fakeb_grad_file=fakeb_grad_file,
             )
 
     run.command(
