@@ -1189,7 +1189,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                     # we may dg or dn rpe b0 if there are multiple rpe b0
                     if n > 1:
                         # if degibbs, degibbs each rpe b0
-                        if getattr(app.ARGS, "degibbs", False):
+                        if app.ARGS.degibbs:
                             # degibbs individual rpe b0
                             run_degibbs_flexible(
                                 rpe_dir,
@@ -1201,7 +1201,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                             rpe_dir = f"{eddy_proc_dir}/b0rpe_rpg.nii"
 
                         # if denoise
-                        if getattr(app.ARGS, "denoise", False):
+                        if app.ARGS.denoise:
                             # extract each rpe b0 into individual volumes
                             rpeb0s_dir = Path("eddy_processing/rpe_b0s")
                             rpeb0s_dir.mkdir(parents=True, exist_ok=True)
@@ -1317,7 +1317,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                     # we may dg or dn rpe b0 if there are multiple rpe b0
                     if n > 1:
                         # if degibbs
-                        if getattr(app.ARGS, "degibbs", False):
+                        if app.ARGS.degibbs:
                             # degibbs individual rpe b0
                             run_degibbs_flexible(
                                 rpe_pair,
@@ -1329,7 +1329,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                             rpe_dir = f"{eddy_proc_dir}/b0rpe_rpg.nii"
 
                         # if denoise
-                        if getattr(app.ARGS, "denoise", False):
+                        if app.ARGS.denoise:
                             # extract each rpe b0 into individual volumes
                             rpeb0s_dir = Path("eddy_processing/rpe_b0s")
                             rpeb0s_dir.mkdir(parents=True, exist_ok=True)
@@ -1416,7 +1416,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 )
 
             # if degibbs is on and there is only one rpe b0 volume (has not been corrected for gibbs)
-            elif getattr(app.ARGS, "degibbs", False) and (n == 1):
+            elif app.ARGS.degibbs and (n == 1):
                 # assuming the input data can be the same for forward and reversed phase encoding? ***
                 # the degibbsed image will be called b0_pair_topup_rpg.nii
                 run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
@@ -1430,7 +1430,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 )
 
             # if degibbs is on and there multiple rpe b0 volumes (has been corrected for gibbs)
-            elif getattr(app.ARGS, "degibbs", False) and (n > 1):
+            elif app.ARGS.degibbs and (n > 1):
                 # degibbs pe only
                 run.command("mrcat -axis 3 b0pe.nii b0pe.nii b0_pair_topup_temp.nii")
                 run_degibbs_flexible(
@@ -1452,7 +1452,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
                 run.command("mrcat -axis 3 b0pe.nii b0rpe2pe.nii.gz b0_pair_topup.nii")
 
-            if getattr(app.ARGS, "degibbs", False):
+            if app.ARGS.degibbs:
                 topupinputfile = "b0_pair_topup_rpg.nii"
             else:
                 topupinputfile = "b0_pair_topup.nii"
@@ -1529,7 +1529,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
             run.command("mrconvert -export_grad_mrtrix grad.txt dwi.mif tmp.mif", show=False)
 
             # if user wants to denoise their data
-            if getattr(app.ARGS, "denoise", False):
+            if app.ARGS.denoise:
                 run.command("dwiextract -bzero dwidn.mif - | mrconvert -coord 3 0 - b0pe.mif")
             else:
                 run.command("dwiextract -bzero dwi.mif - | mrconvert -coord 3 0 - b0pe.mif")
@@ -1589,7 +1589,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                 # we may dg or dn rpe b0 if there are multiple rpe b0
                 if n > 1:
                     # if degibbs
-                    if getattr(app.ARGS, "degibbs", False):
+                    if app.ARGS.degibbs:
                         # degibbs individual rpe b0
                         run_degibbs_flexible(
                             "b0rpe.mif",
@@ -1601,7 +1601,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                         rpe_dir = f"{eddy_proc_dir}/b0rpe_rpg.nii"
 
                     # if denoise
-                    if getattr(app.ARGS, "denoise", False):
+                    if app.ARGS.denoise:
                         # extract each rpe b0 into individual volumes
                         rpeb0s_dir = Path("eddy_processing/rpe_b0s")
                         rpeb0s_dir.mkdir(parents=True, exist_ok=True)
@@ -1665,7 +1665,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
 
             run.command("mrconvert b0pe.mif b0pe.nii")
 
-            if getattr(app.ARGS, "degibbs", False) and (n == 1):
+            if app.ARGS.degibbs and (n == 1):
                 # assuming the input data can be the same for forward and reversed phase encoding? ***
                 # the degibbsed image will be called b0_pair_topup_rpg.nii
                 run.command("flirt -in b0rpe.nii -ref b0pe.nii -dof 6 -out b0rpe2pe.nii.gz")
@@ -1677,7 +1677,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
                     dwi_metadata["stride"],
                     output_prefix=f"{eddy_proc_dir}/b0_pair_topup",
                 )
-            elif getattr(app.ARGS, "degibbs", False) and (n > 1):
+            elif app.ARGS.degibbs and (n > 1):
                 # degibbs pe only
                 run.command("mrcat -axis 3 b0pe.nii b0pe.nii b0_pair_topup_temp.nii")
                 run_degibbs_flexible(
@@ -1701,7 +1701,7 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
 
             run.command("mrcat -axis 3 working.mif dwirpe.mif dwipe_rpe.mif")
 
-            if getattr(app.ARGS, "degibbs", False):
+            if app.ARGS.degibbs:
                 topupinputfile = "b0_pair_topup_rpg.nii"
             else:
                 topupinputfile = "b0_pair_topup.nii"
