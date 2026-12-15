@@ -1,0 +1,164 @@
+#!/usr/bin/env python
+"""Drop-in replacement for the `designer` CLI that logs every external command.
+
+Used to capture a behavioural baseline of the pipeline (e.g. run_eddy) on one
+checkout and compare it against another. Nothing in designer2 is modified:
+mrtrix3's run.command / run.function are wrapped at runtime.
+
+This file must be named exactly `designer`: designer2/pipeline/inputs.py
+decides its caller from the basename of the launched script
+(inspect.stack()[-1].filename) and only fills in pe_dir / pf when it is
+"designer".
+
+Usage (run with the venv of the checkout under test; arguments are exactly
+those of `designer`):
+
+    DESIGNER_CMD_LOG=out.jsonl .venv/bin/python scripts/eddy_regression/designer <designer args>
+
+Each line of the log is a JSON object:
+    {"kind": "header", "designer2": <imported package path>, "git": <commit>, "argv": [...]}
+    {"kind": "command",  "i": n, "cwd": ..., "cmd": "..."}
+    {"kind": "function", "i": n, "cwd": ..., "fn": "module.name", "args": [...], "kwargs": {...}}
+    {"kind": "exit", "code": ...}
+"""
+
+import functools
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _git_commit(path: Path) -> str | None:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(path), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _git_dirty(path: Path) -> bool | None:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(path), "status", "--porcelain", "--", "designer2"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        return bool(out.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+class _Logger:
+    def __init__(self, log_path: Path):
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        # Line-buffered so the log survives a crash or sys.exit mid-pipeline.
+        self._fh = open(log_path, "w", buffering=1, encoding="utf-8")  # noqa: SIM115 - long-lived log handle, closed in close()
+        self._i = 0
+
+    def write(self, record: dict) -> None:
+        self._fh.write(json.dumps(record, default=repr) + "\n")
+
+    def next_index(self) -> int:
+        self._i += 1
+        return self._i
+
+    def close(self) -> None:
+        self._fh.close()
+
+
+def _install_hooks(logger: _Logger) -> None:
+    from mrtrix3 import run
+
+    original_command = run.command
+    original_function = run.function
+
+    @functools.wraps(original_command)
+    def logged_command(cmd, **kwargs):
+        logger.write(
+            {
+                "kind": "command",
+                "i": logger.next_index(),
+                "cwd": os.getcwd(),
+                "cmd": cmd if isinstance(cmd, str) else list(cmd),
+            }
+        )
+        return original_command(cmd, **kwargs)
+
+    @functools.wraps(original_function)
+    def logged_function(fn_to_execute, *args, **kwargs):
+        name = f"{getattr(fn_to_execute, '__module__', '?')}.{getattr(fn_to_execute, '__qualname__', repr(fn_to_execute))}"
+        logger.write(
+            {
+                "kind": "function",
+                "i": logger.next_index(),
+                "cwd": os.getcwd(),
+                "fn": name,
+                "args": [repr(a) for a in args],
+                "kwargs": {k: repr(v) for k, v in kwargs.items() if k != "show"},
+            }
+        )
+        return original_function(fn_to_execute, *args, **kwargs)
+
+    # designer2 does `from mrtrix3 import run` and calls run.command(...) at call
+    # time, so patching the module attributes is enough.
+    run.command = logged_command
+    run.function = logged_function
+
+
+def main() -> int:
+    log_env = os.environ.get("DESIGNER_CMD_LOG")
+    if not log_env:
+        print(
+            "DESIGNER_CMD_LOG is not set: give the path of the JSONL command log", file=sys.stderr
+        )
+        return 2
+    log_path = Path(log_env)
+    designer_args = sys.argv[1:]
+
+    import designer2
+    import designer2.designer
+
+    pkg_dir = Path(designer2.__file__).resolve().parent
+    logger = _Logger(log_path.resolve())
+    logger.write(
+        {
+            "kind": "header",
+            "designer2": str(pkg_dir),
+            "git": _git_commit(pkg_dir),
+            "designer2_dirty": _git_dirty(pkg_dir),
+            # Location-dependent paths, normalised away by compare_logs.py so
+            # runs of different checkouts started from different dirs compare.
+            "launch_cwd": os.getcwd(),
+            "checkout": str(pkg_dir.parent),
+            "venv": sys.prefix,
+            "argv": designer_args,
+        }
+    )
+    print(f"[run_logged] designer2 from {pkg_dir}", file=sys.stderr)
+    print(f"[run_logged] logging commands to {log_path.resolve()}", file=sys.stderr)
+
+    _install_hooks(logger)
+
+    # mrtrix3.execute() identifies the script module from its caller's frame
+    # (designer2.designer.main) and parses sys.argv itself.
+    sys.argv = ["designer", *designer_args]
+    code = 0
+    try:
+        designer2.designer.main()
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    finally:
+        logger.write({"kind": "exit", "code": code})
+        logger.close()
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
