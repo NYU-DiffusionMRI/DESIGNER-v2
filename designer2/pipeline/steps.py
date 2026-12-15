@@ -643,6 +643,113 @@ def _degibbs_single_volume(stem: str, dwi_metadata: dict) -> str:
     return f"{stem}_rpg.nii"
 
 
+def _frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_metadata):
+    """
+    FROZEN (deprecation candidate, see #187): do not refactor or fix; moved out of run_eddy unchanged.
+
+    Variable TE / b-shape data with -rpe_pair: average the DWI b0s whose TE matches the RPE
+    image, and skull-strip both. Writes pe_original_meanb0.(nii|mif), rpe_b0.nii,
+    pe_original_brain and rpe_b0_brain, which only the grouped (-eddy_groups) path reads.
+
+    Known issues (kept as is):
+    - also runs for -eddy_fakeb, where its outputs are never used
+    - np.where(...)[0][0] raises IndexError before the "does not match" check can
+    - rpe_bvals_path / rpe_bvec_path are unused (noqa F841)
+
+    Returns:
+        (bidslist, rpe_bids_path), which the grouped rpe_pair path reads
+    """
+    from mrtrix3 import MRtrixError, app, image, run
+
+    if app.ARGS.rpe_te:
+        te_pa = float(app.ARGS.rpe_te)
+    else:
+        pa_fpath = splitext_(rpe_pair)[0]
+        pa_bids_path = pa_fpath + ".json"
+        if not os.path.exists(pa_bids_path):
+            raise MRtrixError(
+                "for variable TE data the RPE \
+                        image must be accompanies by a bids .json or use\
+                        must use the -rpe_te argument to specify the PA echo time"
+            )
+
+        pa_bids = json.loads(Path(pa_bids_path).read_text())
+        te_pa = float(pa_bids["echo_time"])
+
+    if (te_pa > 1) and (min(echo_times_per_series) < 1):
+        te_pa /= 1000
+    elif (te_pa < 1) and (min(echo_times_per_series) > 1):
+        te_pa *= 1000
+
+    id_dwi_match_pa = np.where(te_pa == np.array(echo_times_per_series))[0][0]
+    if id_dwi_match_pa.size == 0:
+        raise MRtrixError(
+            "echo time of reverse phase encoding image does not\
+                                  match any of the input echo times, please check."
+        )
+
+    bidslist = dwi_metadata["bidslist"]
+    rpe_fpath = splitext_(rpe_pair)[0]
+    rpe_bids_path = rpe_fpath + ".json"
+    rpe_bvals_path = rpe_fpath + ".bval"  # noqa: F841 (frozen)
+    rpe_bvec_path = rpe_fpath + ".bvec"  # noqa: F841 (frozen)
+
+    if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
+        # extract b0s of dwi matching te of PA image
+        # mrmath removes phase encoding info
+        run.command(
+            "mrconvert -coord 3 %s working.mif - | dwiextract -bzero - - | mrconvert -json_export %s - - | mrmath - mean %s -axis 3"
+            % (
+                dwi_metadata["idxlist"][id_dwi_match_pa],
+                "pe_original_meanb0.json",
+                "pe_original_meanb0.mif",
+            ),
+            show=False,
+        )
+
+        rpe_size = [int(s) for s in image.Header(rpe_pair).size()]
+        if len(rpe_size) == 4:
+            run.command(
+                'mrconvert -coord 3 0 -strides "%s" -json_import "%s" "%s" "%s"'
+                % (stride, rpe_bids_path, rpe_pair, "rpe_b0.mif")
+            )
+        else:
+            run.command(
+                'mrconvert -strides "%s" -json_import "%s" "%s" "%s"'
+                % (stride, rpe_bids_path, rpe_pair, "rpe_b0.mif")
+            )
+
+        # need to import pe_original_meanb0 bids with phase encoding info so we can run mrinfo -export_pe_eddy
+        run.command("mrconvert pe_original_meanb0.mif pe_original_meanb0.nii")
+        run.command("mrconvert rpe_b0.mif rpe_b0.nii")
+        run.command(
+            "mrconvert -force -json_import pe_original_meanb0.json pe_original_meanb0.nii pe_original_meanb0.mif",
+            show=False,
+        )
+    else:
+        # extract b0s of dwi matching te of PA image
+        run.command(
+            'mrconvert -coord 3 %s working.mif - | dwiextract -bzero - - | mrmath - mean "%s" -axis 3'
+            % (dwi_metadata["idxlist"][id_dwi_match_pa], "pe_original_meanb0.nii"),
+            show=False,
+        )
+
+        rpe_size = [int(s) for s in image.Header(rpe_pair).size()]
+        if len(rpe_size) == 4:
+            run.command(
+                'mrconvert -coord 3 0 -strides "%s" "%s" "%s"' % (stride, rpe_pair, "rpe_b0.nii")
+            )
+        else:
+            run.command('mrconvert -strides "%s" "%s" "%s"' % (stride, rpe_pair, "rpe_b0.nii"))
+
+    # extract brain from mean b0
+    run_skullstrip("pe_original_meanb0.nii", "pe_original_brain", app.ARGS.skullstrip_backend)
+
+    run_skullstrip("rpe_b0.nii", "rpe_b0_brain", app.ARGS.skullstrip_backend)
+
+    return bidslist, rpe_bids_path
+
+
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     from mrtrix3 import MRtrixError, app, fsl, image, path, run
 
@@ -718,96 +825,9 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
 
         # get TE of the PA
         if rpe_pair:
-            if app.ARGS.rpe_te:
-                te_pa = float(app.ARGS.rpe_te)
-            else:
-                pa_fpath = splitext_(rpe_pair)[0]
-                pa_bids_path = pa_fpath + ".json"
-                if not os.path.exists(pa_bids_path):
-                    raise MRtrixError(
-                        "for variable TE data the RPE \
-                        image must be accompanies by a bids .json or use\
-                        must use the -rpe_te argument to specify the PA echo time"
-                    )
-
-                pa_bids = json.loads(Path(pa_bids_path).read_text())
-                te_pa = float(pa_bids["echo_time"])
-
-            if (te_pa > 1) and (min(echo_times_per_series) < 1):
-                te_pa /= 1000
-            elif (te_pa < 1) and (min(echo_times_per_series) > 1):
-                te_pa *= 1000
-
-            id_dwi_match_pa = np.where(te_pa == np.array(echo_times_per_series))[0][0]
-            if id_dwi_match_pa.size == 0:
-                raise MRtrixError(
-                    "echo time of reverse phase encoding image does not\
-                                  match any of the input echo times, please check."
-                )
-
-            bidslist = dwi_metadata["bidslist"]
-            rpe_fpath = splitext_(rpe_pair)[0]
-            rpe_bids_path = rpe_fpath + ".json"
-            rpe_bvals_path = rpe_fpath + ".bval"
-            rpe_bvec_path = rpe_fpath + ".bvec"
-
-            if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
-                # extract b0s of dwi matching te of PA image
-                # mrmath removes phase encoding info
-                run.command(
-                    "mrconvert -coord 3 %s working.mif - | dwiextract -bzero - - | mrconvert -json_export %s - - | mrmath - mean %s -axis 3"
-                    % (
-                        dwi_metadata["idxlist"][id_dwi_match_pa],
-                        "pe_original_meanb0.json",
-                        "pe_original_meanb0.mif",
-                    ),
-                    show=False,
-                )
-
-                rpe_size = [int(s) for s in image.Header(rpe_pair).size()]
-                if len(rpe_size) == 4:
-                    run.command(
-                        'mrconvert -coord 3 0 -strides "%s" -json_import "%s" "%s" "%s"'
-                        % (stride, rpe_bids_path, rpe_pair, "rpe_b0.mif")
-                    )
-                else:
-                    run.command(
-                        'mrconvert -strides "%s" -json_import "%s" "%s" "%s"'
-                        % (stride, rpe_bids_path, rpe_pair, "rpe_b0.mif")
-                    )
-
-                # need to import pe_original_meanb0 bids with phase encoding info so we can run mrinfo -export_pe_eddy
-                run.command("mrconvert pe_original_meanb0.mif pe_original_meanb0.nii")
-                run.command("mrconvert rpe_b0.mif rpe_b0.nii")
-                run.command(
-                    "mrconvert -force -json_import pe_original_meanb0.json pe_original_meanb0.nii pe_original_meanb0.mif",
-                    show=False,
-                )
-            else:
-                # extract b0s of dwi matching te of PA image
-                run.command(
-                    'mrconvert -coord 3 %s working.mif - | dwiextract -bzero - - | mrmath - mean "%s" -axis 3'
-                    % (dwi_metadata["idxlist"][id_dwi_match_pa], "pe_original_meanb0.nii"),
-                    show=False,
-                )
-
-                rpe_size = [int(s) for s in image.Header(rpe_pair).size()]
-                if len(rpe_size) == 4:
-                    run.command(
-                        'mrconvert -coord 3 0 -strides "%s" "%s" "%s"'
-                        % (stride, rpe_pair, "rpe_b0.nii")
-                    )
-                else:
-                    run.command(
-                        'mrconvert -strides "%s" "%s" "%s"' % (stride, rpe_pair, "rpe_b0.nii")
-                    )
-
-            # extract brain from mean b0
-            run_skullstrip(
-                "pe_original_meanb0.nii", "pe_original_brain", app.ARGS.skullstrip_backend
+            bidslist, rpe_bids_path = _frozen_variable_te_rpe_b0s(
+                rpe_pair, echo_times_per_series, stride, dwi_metadata
             )
-
-            run_skullstrip("rpe_b0.nii", "rpe_b0_brain", app.ARGS.skullstrip_backend)
 
     if app.ARGS.eddy_groups:
         eddy_groups = [int(i) for i in app.ARGS.eddy_groups.rsplit(",")]
