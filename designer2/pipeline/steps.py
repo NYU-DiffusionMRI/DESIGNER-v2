@@ -648,14 +648,6 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     else:
         flag_variable_bshape = True
 
-    readout_time_per_volume = (  # noqa: F841  # see #165
-        np.asarray(dwi_metadata.get("readout_time"))
-        if dwi_metadata.get("readout_time") is not None
-        else None
-    )
-
-    # BIDS-backed readout time is only threaded through the active rpe_pair / rpe_all paths.
-
     if flag_variable_TE or flag_variable_bshape:
         if app.ARGS.eddy_groups is None and app.ARGS.eddy_fakeb is None:
             raise MRtrixError(
