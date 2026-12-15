@@ -800,8 +800,6 @@ def _rpe_pair_b0s_bids(
     stride: str,
     rpe_pair: str,
     rpe_bids_path: str,
-    rpe_bvals_path: str,
-    rpe_bvec_path: str,
     b0pe_src: str,
 ) -> int:
     """
@@ -818,25 +816,8 @@ def _rpe_pair_b0s_bids(
     n = 1
     # if rpe data has more than one volumes
     if len(rpe_size) == 4:
-        # extract rpe b0 only
-        if os.path.exists(rpe_bvals_path) and os.path.exists(rpe_bvec_path):
-            # rpe_pair may contain non-b0 volumes; filter using its gradient table
-            run.command(
-                'dwiextract -fslgrad "%s" "%s" -bzero "%s" "%s"'
-                % (
-                    rpe_bvec_path,
-                    rpe_bvals_path,
-                    rpe_dir,
-                    f"{eddy_proc_dir}/b0rpe_raw.nii",
-                )
-            )
-        else:
-            # no gradient table available for the rpe_pair image; assume all
-            # volumes are already b=0 (per -rpe_pair's "reverse PE b=0 image" doc)
-            print(
-                "rpe_pair image has multiple volumes but no matching .bval/.bvec found; assuming all volumes are b=0"
-            )
-            run.command('mrconvert "%s" "%s"' % (rpe_dir, f"{eddy_proc_dir}/b0rpe_raw.nii"))
+        # -rpe_pair holds b=0 volumes only (checked in designer.execute)
+        run.command('mrconvert "%s" "%s"' % (rpe_dir, f"{eddy_proc_dir}/b0rpe_raw.nii"))
         rpe_dir = f"{eddy_proc_dir}/b0rpe_raw.nii"
         rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
         n = rpe_size[-1]  # number of rpe b0s
@@ -944,8 +925,6 @@ def _rpe_pair_b0s_no_bids(
     pe_dir: str,
     stride: str,
     rpe_pair: str,
-    rpe_bvals_path: str,
-    rpe_bvec_path: str,
     b0pe_src: str,
 ) -> int:
     """
@@ -961,25 +940,8 @@ def _rpe_pair_b0s_no_bids(
     rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
     n = 1
     if len(rpe_size) == 4:
-        # extract rpe b0 only
-        if os.path.exists(rpe_bvals_path) and os.path.exists(rpe_bvec_path):
-            # rpe_pair may contain non-b0 volumes; filter using its gradient table
-            run.command(
-                'dwiextract -fslgrad "%s" "%s" -bzero "%s" "%s"'
-                % (
-                    rpe_bvec_path,
-                    rpe_bvals_path,
-                    rpe_dir,
-                    f"{eddy_proc_dir}/b0rpe_raw.nii",
-                )
-            )
-        else:
-            # no gradient table available for the rpe_pair image; assume all
-            # volumes are already b=0 (per -rpe_pair's "reverse PE b=0 image" doc)
-            print(
-                "rpe_pair image has multiple volumes but no matching .bval/.bvec found; assuming all volumes are b=0"
-            )
-            run.command('mrconvert "%s" "%s"' % (rpe_dir, f"{eddy_proc_dir}/b0rpe_raw.nii"))
+        # -rpe_pair holds b=0 volumes only (checked in designer.execute)
+        run.command('mrconvert "%s" "%s"' % (rpe_dir, f"{eddy_proc_dir}/b0rpe_raw.nii"))
         rpe_dir = f"{eddy_proc_dir}/b0rpe_raw.nii"
         rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
         n = rpe_size[-1]  # number of rpe b0s
@@ -1164,9 +1126,6 @@ def _eddy_rpe_pair(
     bidslist = dwi_metadata["bidslist"]
     rpe_fpath = splitext_(rpe_pair)[0]
     rpe_bids_path = rpe_fpath + ".json"
-    rpe_bvals_path = rpe_fpath + ".bval"
-    rpe_bvec_path = rpe_fpath + ".bvec"
-
     b0pe_src = _topup_pe_b0_source(gnc_enabled, app.ARGS.denoise)
     # With GNC, b0pe_src is working.mif, which -degibbs has already corrected,
     # so the PE b0 must not be degibbsed again when building the topup pair
@@ -1180,8 +1139,6 @@ def _eddy_rpe_pair(
             stride=stride,
             rpe_pair=rpe_pair,
             rpe_bids_path=rpe_bids_path,
-            rpe_bvals_path=rpe_bvals_path,
-            rpe_bvec_path=rpe_bvec_path,
             b0pe_src=b0pe_src,
         )
     else:
@@ -1191,8 +1148,6 @@ def _eddy_rpe_pair(
             pe_dir=pe_dir,
             stride=stride,
             rpe_pair=rpe_pair,
-            rpe_bvals_path=rpe_bvals_path,
-            rpe_bvec_path=rpe_bvec_path,
             b0pe_src=b0pe_src,
         )
 

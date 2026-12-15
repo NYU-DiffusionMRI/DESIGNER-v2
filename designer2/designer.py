@@ -400,6 +400,15 @@ def execute():  # pylint: disable=unused-variable
 
         get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
 
+        # -rpe_pair takes b=0 volumes only; a same-name .bval, if present, must agree
+        if os.path.exists(rpe_bval):
+            rpe_bvals = np.loadtxt(rpe_bval, ndmin=1)
+            if np.any(rpe_bvals > app.ARGS.bzero_threshold):
+                raise MRtrixError(
+                    f"-rpe_pair takes b=0 volumes only, but {rpe_bval} has b-values above "
+                    f"{app.ARGS.bzero_threshold:g}; extract the b=0 volumes first (e.g. dwiextract -bzero)"
+                )
+
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner
     gnc_enabled = False
