@@ -10,7 +10,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 REPO=$PWD
-BASE=/apps/dayne_designer_data/eddy_baseline/d2c9adf
+BASE=$REPO/data/eddy_baseline/d2c9adf
 COMMIT=HEAD
 BUILD=0
 [ "${1:-}" = "-b" ] && { BUILD=1; shift; }
@@ -20,7 +20,7 @@ if [ $BUILD = 1 ]; then
     OUT=$BASE
     [ -e "$OUT" ] && { echo "$OUT exists: remove it first"; exit 2; }
 else
-    OUT=/apps/dayne_designer_data/eddy_runs/$(date +%Y%m%d-%H%M%S)-$SHA
+    OUT=$REPO/data/eddy_runs/$(date +%Y%m%d-%H%M%S)-$SHA
 fi
 CASES=("$@")
 [ ${#CASES[@]} -eq 0 ] && mapfile -t CASES < <(.venv/bin/python scripts/eddy_regression/run_case.py --list | awk '{print $1}')
