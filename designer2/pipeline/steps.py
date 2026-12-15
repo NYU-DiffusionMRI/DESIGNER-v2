@@ -540,6 +540,19 @@ def _eddy_options(set_seed: bool) -> str:
     return " ".join(opts)
 
 
+def _has_variable(values: list) -> bool:
+    """
+    Return whether the per-series values (e.g. TE or b-shape) are not all equal.
+
+    Args:
+        values: One value per input series
+
+    Returns:
+        True if any value differs from the first
+    """
+    return values.count(values[0]) != len(values)
+
+
 def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:
     """
     Return the image to take topup's PE b0 from.
@@ -651,15 +664,8 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
 
     echo_times_per_series = dwi_metadata["TE"]
     bshape_per_series = dwi_metadata["bshape"]
-    if echo_times_per_series.count(echo_times_per_series[0]) == len(echo_times_per_series):
-        flag_variable_TE = False
-    else:
-        flag_variable_TE = True
-
-    if bshape_per_series.count(bshape_per_series[0]) == len(bshape_per_series):
-        flag_variable_bshape = False
-    else:
-        flag_variable_bshape = True
+    flag_variable_TE = _has_variable(echo_times_per_series)
+    flag_variable_bshape = _has_variable(bshape_per_series)
 
     if flag_variable_TE or flag_variable_bshape:
         if app.ARGS.eddy_groups is None and app.ARGS.eddy_fakeb is None:
