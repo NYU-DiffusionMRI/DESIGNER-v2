@@ -1594,8 +1594,280 @@ def _frozen_eddy_rpe_header(
     )
 
 
+def _frozen_eddy_groups(
+    dwi_metadata: dict,
+    pe_dir: str,
+    stride: str,
+    fsl_suffix: str,
+    rpe_pair: str | None,
+    bidslist: list[str] | None,
+    rpe_bids_path: str | None,
+    eddy_exe: str,
+    eddyopts: str,
+) -> None:
+    """
+    FROZEN (-eddy_groups is broken on main and likely to be removed, see #187): one
+    topup + eddy run per group of series, moved here unchanged from run_eddy.
+
+    bidslist / rpe_bids_path come from _frozen_variable_te_rpe_b0s, and are None unless
+    the data has variable TE or b-shape and -rpe_pair is used.
+    """
+    from mrtrix3 import app, path, run
+
+    eddy_groups = [int(i) for i in app.ARGS.eddy_groups.rsplit(",")]
+    ngroups = max(eddy_groups)
+    group_ids = np.arange(1, ngroups + 1, 1)
+
+    for i in iter(group_ids):
+        group_idx = np.where(np.array(eddy_groups) == i)[0]
+        volume_idx_list = [dwi_metadata["idxlist"][j] for j in group_idx]
+        volume_idx = ",".join(volume_idx_list)
+
+        # get the indices for each series in the group
+        group_vol_inds = [list(map(int, j.split(","))) for j in volume_idx_list]
+        start = 0
+        ginds = []
+        for j in range(len(group_vol_inds)):
+            gindsi = np.arange(start, start + len(group_vol_inds[j]))
+            gindsi_str = ",".join([str(k) for k in gindsi])
+            ginds.append(gindsi_str)
+            start += len(group_vol_inds[j])
+        run.command(
+            'mrconvert -coord 3 "%s" working.mif "%s"'
+            % (volume_idx, "dwi_pre_eddy_" + str(i) + ".mif"),
+            show=False,
+        )
+
+        eddy_proc_dir = Path(f"eddy_processing_{i}")
+        eddy_proc_dir.mkdir(parents=True, exist_ok=True)
+
+        if rpe_pair:
+            run.command(
+                f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrmath - mean "{eddy_proc_dir}/b0_pre_eddy.nii" -axis 3'
+            )
+            run_skullstrip(
+                f"{eddy_proc_dir}/b0_pre_eddy.nii",
+                f"{eddy_proc_dir}/b0_pre_eddy_brain",
+                app.ARGS.skullstrip_backend,
+            )
+
+            run.command(
+                f'flirt -in "rpe_b0_brain" -ref "{eddy_proc_dir}/b0_pre_eddy_brain" -out "{eddy_proc_dir}/rpe_to_ref" -dof 6'
+            )
+
+            run.command(
+                f'flirt -in "pe_original_brain{fsl_suffix}" -ref "{eddy_proc_dir}/b0_pre_eddy_brain" -out "{eddy_proc_dir}/pe_to_ref" -dof 6'
+            )
+
+            run.command(
+                f'mrcat -force -axis 3 "{eddy_proc_dir}/pe_to_ref{fsl_suffix}" "{eddy_proc_dir}/rpe_to_ref{fsl_suffix}" "{eddy_proc_dir}/b0_pair_topup.nii"'
+            )
+            # Prepare topup acquisition parameters from BIDS if available
+            topup_acqp_file = None
+            if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
+                run.command(
+                    f'mrinfo -force pe_original_meanb0.mif -export_pe_eddy "{eddy_proc_dir}/topup_config_1.txt" "{eddy_proc_dir}/topup_indicies_1.txt"'
+                )
+                run.command(
+                    f'mrinfo -force rpe_b0.mif -export_pe_eddy "{eddy_proc_dir}/topup_config_2.txt" "{eddy_proc_dir}/topup_indicies_2.txt"'
+                )
+                filenames = [
+                    f"{eddy_proc_dir}/topup_config_1.txt",
+                    f"{eddy_proc_dir}/topup_config_2.txt",
+                ]
+                topup_acqp_file = f"{eddy_proc_dir}/topup_acqp.txt"
+                with open(topup_acqp_file, "w") as outfile:
+                    for fname in filenames:
+                        with open(fname) as infile:
+                            outfile.write(infile.read())
+
+            topupinputfile = "b0_pair_topup.nii"
+            # Run topup and prepare mask for eddy
+            brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
+                f'{eddy_proc_dir}/"{topupinputfile}"',
+                pe_dir,
+                f"topup_results_{i}",
+                fsl_suffix,
+                eddy_proc_dir,
+                app.ARGS.skullstrip_backend,
+                acqp_file=topup_acqp_file,
+            )
+
+            pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
+            run_fsl_eddy(
+                f"dwi_pre_eddy_{i}.mif",
+                f"dwi_post_eddy_{i}.mif",
+                brain_mask,
+                eddy_proc_dir,
+                eddy_exe=eddy_exe,
+                eddy_opts=eddyopts,
+                pe_dir=pe_dir_arg,
+                topup_prefix=topup_prefix,
+            )
+
+        elif app.ARGS.rpe_none:
+            # Create brain mask from mean b0 for eddy
+            run.command(
+                f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrmath - mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
+            )
+            b0_brain_mask = run_skullstrip(
+                f"{eddy_proc_dir}/b0_mean.nii",
+                f"{eddy_proc_dir}/b0_brain",
+                app.ARGS.skullstrip_backend,
+            )
+
+            pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
+            run_fsl_eddy(
+                f"dwi_pre_eddy_{i}.mif",
+                f"dwi_post_eddy_{i}.mif",
+                b0_brain_mask,
+                eddy_proc_dir,
+                eddy_exe=eddy_exe,
+                eddy_opts=eddyopts,
+                pe_dir=pe_dir_arg,
+            )
+
+        elif app.ARGS.rpe_all:
+            ### this needs to be changed for realistic compatiblity to eddy_groups
+            run.command("mrconvert -export_grad_mrtrix grad.txt working.mif tmp.mif", show=False)
+            run.command(
+                f"mrconvert -strides {stride} -grad grad.txt {app.ARGS.rpe_all} dwirpe.mif",
+                show=False,
+            )
+            run.command("mrcat -axis 3 working.mif dwirpe.mif dwipe_rpe.mif")
+
+            # Extract b0s from both forward and reverse PE data for topup
+            run.command(
+                f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrmath - mean "{eddy_proc_dir}/b0_forward.nii" -axis 3'
+            )
+            run.command(
+                f'dwiextract -bzero dwirpe.mif - | mrmath - mean "{eddy_proc_dir}/b0_reverse.nii" -axis 3'
+            )
+
+            # Create brain masks for registration
+            run_skullstrip(
+                f"{eddy_proc_dir}/b0_forward.nii",
+                f"{eddy_proc_dir}/b0_forward_brain",
+                app.ARGS.skullstrip_backend,
+            )
+            run_skullstrip(
+                f"{eddy_proc_dir}/b0_reverse.nii",
+                f"{eddy_proc_dir}/b0_reverse_brain",
+                app.ARGS.skullstrip_backend,
+            )
+
+            # Register reverse to forward
+            run.command(
+                f'flirt -in "{eddy_proc_dir}/b0_reverse_brain.nii.gz" -ref "{eddy_proc_dir}/b0_forward_brain.nii.gz" -out "{eddy_proc_dir}/b0_reverse_to_forward" -dof 6'
+            )
+
+            # Concatenate for topup
+            run.command(
+                f'mrcat -axis 3 "{eddy_proc_dir}/b0_forward.nii" "{eddy_proc_dir}/b0_reverse_to_forward{fsl_suffix}" "{eddy_proc_dir}/b0_pair_topup.nii"'
+            )
+
+            topupinputfile = "b0_pair_topup.nii"
+            # Run topup and prepare mask for eddy
+            brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
+                f"{eddy_proc_dir}/{topupinputfile}",
+                pe_dir,
+                f"topup_results_{i}",
+                fsl_suffix,
+                eddy_proc_dir,
+                app.ARGS.skullstrip_backend,
+            )
+
+            pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
+            run_fsl_eddy(
+                f"dwi_pre_eddy_{i}.mif",
+                f"dwi_post_eddy_{i}.mif",
+                brain_mask,
+                eddy_proc_dir,
+                eddy_exe=eddy_exe,
+                eddy_opts=eddyopts,
+                pe_dir=pe_dir_arg,
+                topup_prefix=topup_prefix,
+            )
+
+            run.function(os.remove, "tmp.mif")
+
+        elif app.ARGS.rpe_header:
+            # Extract PE information from header and identify opposing PE volumes
+            run.command(
+                f'mrinfo -export_pe_table "dwi_pre_eddy_{i}.mif" "{eddy_proc_dir}/pe_scheme.txt"'
+            )
+
+            # Extract b0 volumes for topup (first volume of each unique PE direction)
+            # This assumes the image has opposing PE directions in the header
+            run.command(
+                f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrconvert -coord 3 0,1 - "{eddy_proc_dir}/b0_pair_topup.nii"'
+            )
+
+            # Create brain mask from mean b0
+            run.command(
+                f'mrmath "{eddy_proc_dir}/b0_pair_topup.nii" mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
+            )
+            run_skullstrip(
+                f"{eddy_proc_dir}/b0_mean.nii",
+                f"{eddy_proc_dir}/b0_brain",
+                app.ARGS.skullstrip_backend,
+            )
+
+            # Extract PE info for topup from the b0 volumes
+            run.command(
+                f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrinfo -export_pe_eddy "{eddy_proc_dir}/topup_config.txt" "{eddy_proc_dir}/topup_indices.txt" -'
+            )
+
+            topupinputfile = "b0_pair_topup.nii"
+            # Run topup and prepare mask for eddy
+            brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
+                f"{eddy_proc_dir}/{topupinputfile}",
+                pe_dir,
+                f"topup_results_{i}",
+                fsl_suffix,
+                eddy_proc_dir,
+                app.ARGS.skullstrip_backend,
+                acqp_file=f"{eddy_proc_dir}/topup_config.txt",
+            )
+
+            pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
+            run_fsl_eddy(
+                f"dwi_pre_eddy_{i}.mif",
+                f"dwi_post_eddy_{i}.mif",
+                brain_mask,
+                eddy_proc_dir,
+                eddy_exe=eddy_exe,
+                eddy_opts=eddyopts,
+                pe_dir=pe_dir_arg,
+                topup_prefix=topup_prefix,
+            )
+
+        run.command(
+            'dwiextract -bzero "%s" - | mrmath - mean "%s" -axis 3'
+            % ("dwi_post_eddy_" + str(i) + ".mif", "b0_post_eddy_" + str(i) + ".nii")
+        )
+
+        # undo grouping:
+        for j in range(len(group_idx)):
+            run.command(
+                'mrconvert -coord 3 "%s" "%s" "%s"'
+                % (
+                    ginds[j],
+                    "dwi_post_eddy_" + str(i) + ".mif",
+                    "dwi_post_eddy_ungrouped_" + str(group_idx[j]) + ".mif",
+                ),
+                show=False,
+            )
+
+    registered_data = glob.glob(os.path.join(path.to_scratch(""), "dwi_post_eddy_ungrouped*.mif"))
+    registered_data.sort()
+
+    group_alignment(registered_data)
+    run.command("mrconvert -force working.mif dwiec.mif", show=False)
+
+
 def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
-    from mrtrix3 import MRtrixError, app, fsl, path, run
+    from mrtrix3 import MRtrixError, app, fsl, run
 
     # GNC (gradient nonlinearity correction) needs eddy's per-volume displacement
     # fields to compose a single-interpolation GNC+eddy warp afterwards; see
@@ -1673,266 +1945,24 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
         print(f"Scaled b-values and concatenated b-vectors have been saved to {fakeb_grad_file}")
 
     # get TE of the PA
+    bidslist = rpe_bids_path = None  # read only by the frozen -eddy_groups path
     if variable_te_or_bshape and rpe_mode is RpeMode.PAIR:
         bidslist, rpe_bids_path = _frozen_variable_te_rpe_b0s(
             rpe_pair, echo_times_per_series, stride, dwi_metadata
         )
 
     if app.ARGS.eddy_groups:
-        eddy_groups = [int(i) for i in app.ARGS.eddy_groups.rsplit(",")]
-        ngroups = max(eddy_groups)
-        group_ids = np.arange(1, ngroups + 1, 1)
-
-        for i in iter(group_ids):
-            group_idx = np.where(np.array(eddy_groups) == i)[0]
-            volume_idx_list = [dwi_metadata["idxlist"][j] for j in group_idx]
-            volume_idx = ",".join(volume_idx_list)
-
-            # get the indices for each series in the group
-            group_vol_inds = [list(map(int, j.split(","))) for j in volume_idx_list]
-            start = 0
-            ginds = []
-            for j in range(len(group_vol_inds)):
-                gindsi = np.arange(start, start + len(group_vol_inds[j]))
-                gindsi_str = ",".join([str(k) for k in gindsi])
-                ginds.append(gindsi_str)
-                start += len(group_vol_inds[j])
-            run.command(
-                'mrconvert -coord 3 "%s" working.mif "%s"'
-                % (volume_idx, "dwi_pre_eddy_" + str(i) + ".mif"),
-                show=False,
-            )
-
-            eddy_proc_dir = Path(f"eddy_processing_{i}")
-            eddy_proc_dir.mkdir(parents=True, exist_ok=True)
-
-            if rpe_pair:
-                run.command(
-                    f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrmath - mean "{eddy_proc_dir}/b0_pre_eddy.nii" -axis 3'
-                )
-                run_skullstrip(
-                    f"{eddy_proc_dir}/b0_pre_eddy.nii",
-                    f"{eddy_proc_dir}/b0_pre_eddy_brain",
-                    app.ARGS.skullstrip_backend,
-                )
-
-                run.command(
-                    f'flirt -in "rpe_b0_brain" -ref "{eddy_proc_dir}/b0_pre_eddy_brain" -out "{eddy_proc_dir}/rpe_to_ref" -dof 6'
-                )
-
-                run.command(
-                    f'flirt -in "pe_original_brain{fsl_suffix}" -ref "{eddy_proc_dir}/b0_pre_eddy_brain" -out "{eddy_proc_dir}/pe_to_ref" -dof 6'
-                )
-
-                run.command(
-                    f'mrcat -force -axis 3 "{eddy_proc_dir}/pe_to_ref{fsl_suffix}" "{eddy_proc_dir}/rpe_to_ref{fsl_suffix}" "{eddy_proc_dir}/b0_pair_topup.nii"'
-                )
-                # Prepare topup acquisition parameters from BIDS if available
-                topup_acqp_file = None
-                if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
-                    run.command(
-                        f'mrinfo -force pe_original_meanb0.mif -export_pe_eddy "{eddy_proc_dir}/topup_config_1.txt" "{eddy_proc_dir}/topup_indicies_1.txt"'
-                    )
-                    run.command(
-                        f'mrinfo -force rpe_b0.mif -export_pe_eddy "{eddy_proc_dir}/topup_config_2.txt" "{eddy_proc_dir}/topup_indicies_2.txt"'
-                    )
-                    filenames = [
-                        f"{eddy_proc_dir}/topup_config_1.txt",
-                        f"{eddy_proc_dir}/topup_config_2.txt",
-                    ]
-                    topup_acqp_file = f"{eddy_proc_dir}/topup_acqp.txt"
-                    with open(topup_acqp_file, "w") as outfile:
-                        for fname in filenames:
-                            with open(fname) as infile:
-                                outfile.write(infile.read())
-
-                topupinputfile = "b0_pair_topup.nii"
-                # Run topup and prepare mask for eddy
-                brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
-                    f'{eddy_proc_dir}/"{topupinputfile}"',
-                    pe_dir,
-                    f"topup_results_{i}",
-                    fsl_suffix,
-                    eddy_proc_dir,
-                    app.ARGS.skullstrip_backend,
-                    acqp_file=topup_acqp_file,
-                )
-
-                pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
-                run_fsl_eddy(
-                    f"dwi_pre_eddy_{i}.mif",
-                    f"dwi_post_eddy_{i}.mif",
-                    brain_mask,
-                    eddy_proc_dir,
-                    eddy_exe=eddy_exe,
-                    eddy_opts=eddyopts,
-                    pe_dir=pe_dir_arg,
-                    topup_prefix=topup_prefix,
-                )
-
-            elif app.ARGS.rpe_none:
-                # Create brain mask from mean b0 for eddy
-                run.command(
-                    f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrmath - mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
-                )
-                b0_brain_mask = run_skullstrip(
-                    f"{eddy_proc_dir}/b0_mean.nii",
-                    f"{eddy_proc_dir}/b0_brain",
-                    app.ARGS.skullstrip_backend,
-                )
-
-                pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
-                run_fsl_eddy(
-                    f"dwi_pre_eddy_{i}.mif",
-                    f"dwi_post_eddy_{i}.mif",
-                    b0_brain_mask,
-                    eddy_proc_dir,
-                    eddy_exe=eddy_exe,
-                    eddy_opts=eddyopts,
-                    pe_dir=pe_dir_arg,
-                )
-
-            elif app.ARGS.rpe_all:
-                ### this needs to be changed for realistic compatiblity to eddy_groups
-                run.command(
-                    "mrconvert -export_grad_mrtrix grad.txt working.mif tmp.mif", show=False
-                )
-                run.command(
-                    f"mrconvert -strides {stride} -grad grad.txt {app.ARGS.rpe_all} dwirpe.mif",
-                    show=False,
-                )
-                run.command("mrcat -axis 3 working.mif dwirpe.mif dwipe_rpe.mif")
-
-                # Extract b0s from both forward and reverse PE data for topup
-                run.command(
-                    f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrmath - mean "{eddy_proc_dir}/b0_forward.nii" -axis 3'
-                )
-                run.command(
-                    f'dwiextract -bzero dwirpe.mif - | mrmath - mean "{eddy_proc_dir}/b0_reverse.nii" -axis 3'
-                )
-
-                # Create brain masks for registration
-                run_skullstrip(
-                    f"{eddy_proc_dir}/b0_forward.nii",
-                    f"{eddy_proc_dir}/b0_forward_brain",
-                    app.ARGS.skullstrip_backend,
-                )
-                run_skullstrip(
-                    f"{eddy_proc_dir}/b0_reverse.nii",
-                    f"{eddy_proc_dir}/b0_reverse_brain",
-                    app.ARGS.skullstrip_backend,
-                )
-
-                # Register reverse to forward
-                run.command(
-                    f'flirt -in "{eddy_proc_dir}/b0_reverse_brain.nii.gz" -ref "{eddy_proc_dir}/b0_forward_brain.nii.gz" -out "{eddy_proc_dir}/b0_reverse_to_forward" -dof 6'
-                )
-
-                # Concatenate for topup
-                run.command(
-                    f'mrcat -axis 3 "{eddy_proc_dir}/b0_forward.nii" "{eddy_proc_dir}/b0_reverse_to_forward{fsl_suffix}" "{eddy_proc_dir}/b0_pair_topup.nii"'
-                )
-
-                topupinputfile = "b0_pair_topup.nii"
-                # Run topup and prepare mask for eddy
-                brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
-                    f"{eddy_proc_dir}/{topupinputfile}",
-                    pe_dir,
-                    f"topup_results_{i}",
-                    fsl_suffix,
-                    eddy_proc_dir,
-                    app.ARGS.skullstrip_backend,
-                )
-
-                pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
-                run_fsl_eddy(
-                    f"dwi_pre_eddy_{i}.mif",
-                    f"dwi_post_eddy_{i}.mif",
-                    brain_mask,
-                    eddy_proc_dir,
-                    eddy_exe=eddy_exe,
-                    eddy_opts=eddyopts,
-                    pe_dir=pe_dir_arg,
-                    topup_prefix=topup_prefix,
-                )
-
-                run.function(os.remove, "tmp.mif")
-
-            elif app.ARGS.rpe_header:
-                # Extract PE information from header and identify opposing PE volumes
-                run.command(
-                    f'mrinfo -export_pe_table "dwi_pre_eddy_{i}.mif" "{eddy_proc_dir}/pe_scheme.txt"'
-                )
-
-                # Extract b0 volumes for topup (first volume of each unique PE direction)
-                # This assumes the image has opposing PE directions in the header
-                run.command(
-                    f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrconvert -coord 3 0,1 - "{eddy_proc_dir}/b0_pair_topup.nii"'
-                )
-
-                # Create brain mask from mean b0
-                run.command(
-                    f'mrmath "{eddy_proc_dir}/b0_pair_topup.nii" mean "{eddy_proc_dir}/b0_mean.nii" -axis 3'
-                )
-                run_skullstrip(
-                    f"{eddy_proc_dir}/b0_mean.nii",
-                    f"{eddy_proc_dir}/b0_brain",
-                    app.ARGS.skullstrip_backend,
-                )
-
-                # Extract PE info for topup from the b0 volumes
-                run.command(
-                    f'dwiextract -bzero "dwi_pre_eddy_{i}.mif" - | mrinfo -export_pe_eddy "{eddy_proc_dir}/topup_config.txt" "{eddy_proc_dir}/topup_indices.txt" -'
-                )
-
-                topupinputfile = "b0_pair_topup.nii"
-                # Run topup and prepare mask for eddy
-                brain_mask, topup_prefix = run_topup_and_prepare_for_eddy(
-                    f"{eddy_proc_dir}/{topupinputfile}",
-                    pe_dir,
-                    f"topup_results_{i}",
-                    fsl_suffix,
-                    eddy_proc_dir,
-                    app.ARGS.skullstrip_backend,
-                    acqp_file=f"{eddy_proc_dir}/topup_config.txt",
-                )
-
-                pe_dir_arg = pe_dir if app.ARGS.pe_dir is not None else None
-                run_fsl_eddy(
-                    f"dwi_pre_eddy_{i}.mif",
-                    f"dwi_post_eddy_{i}.mif",
-                    brain_mask,
-                    eddy_proc_dir,
-                    eddy_exe=eddy_exe,
-                    eddy_opts=eddyopts,
-                    pe_dir=pe_dir_arg,
-                    topup_prefix=topup_prefix,
-                )
-
-            run.command(
-                'dwiextract -bzero "%s" - | mrmath - mean "%s" -axis 3'
-                % ("dwi_post_eddy_" + str(i) + ".mif", "b0_post_eddy_" + str(i) + ".nii")
-            )
-
-            # undo grouping:
-            for j in range(len(group_idx)):
-                run.command(
-                    'mrconvert -coord 3 "%s" "%s" "%s"'
-                    % (
-                        ginds[j],
-                        "dwi_post_eddy_" + str(i) + ".mif",
-                        "dwi_post_eddy_ungrouped_" + str(group_idx[j]) + ".mif",
-                    ),
-                    show=False,
-                )
-
-        registered_data = glob.glob(
-            os.path.join(path.to_scratch(""), "dwi_post_eddy_ungrouped*.mif")
+        _frozen_eddy_groups(
+            dwi_metadata=dwi_metadata,
+            pe_dir=pe_dir,
+            stride=stride,
+            fsl_suffix=fsl_suffix,
+            rpe_pair=rpe_pair,
+            bidslist=bidslist,
+            rpe_bids_path=rpe_bids_path,
+            eddy_exe=eddy_exe,
+            eddyopts=eddyopts,
         )
-        registered_data.sort()
-
-        group_alignment(registered_data)
-        run.command("mrconvert -force working.mif dwiec.mif", show=False)
 
     # if not variable TE (not using eddy_groups - only run eddy once)
     else:
