@@ -3,6 +3,7 @@
 from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
 from designer2.pipeline.steps import (
+    RpeMode,
     create_brainmask,
     resolve_rpe_mode,
     run_ants_moco,
@@ -256,7 +257,7 @@ def usage(cmdline):  # pylint: disable=unused-variable
     rpe_options.add_argument(
         "-eddy_fakeb",
         metavar=("<factor1,factor2,..."),
-        help="specify how b-values of the input series should be scaled, for use with variable TE or b-shape data.",
+        help="specify how b-values of the input series should be scaled, for use with variable TE or b-shape data. Supported with -rpe_pair or -rpe_none (not -rpe_all).",
         default=None,
     )
     rpe_options.add_argument(
@@ -351,6 +352,10 @@ def execute():  # pylint: disable=unused-variable
             )
         except ValueError as err:
             raise MRtrixError(str(err)) from err
+        if rpe_mode is RpeMode.ALL and app.ARGS.eddy_fakeb is not None:
+            raise MRtrixError(
+                "-eddy_fakeb is not supported with -rpe_all; use -rpe_pair or -rpe_none"
+            )
 
     if app.ARGS.set_seed:
         seed = 42
