@@ -543,7 +543,7 @@ class RpeMode(StrEnum):
     HEADER = "header"  # -rpe_header: PE scheme read from the image header
 
 
-def _resolve_rpe_mode(
+def resolve_rpe_mode(
     rpe_pair: str | None, rpe_none: bool, rpe_all: str | None, rpe_header: bool
 ) -> RpeMode:
     """
@@ -571,7 +571,10 @@ def _resolve_rpe_mode(
     }
     modes = [mode for mode, is_set in given.items() if is_set]
     if not modes:
-        raise ValueError("eddy needs one of -rpe_pair, -rpe_none, -rpe_all or -rpe_header")
+        raise ValueError(
+            "-eddy needs one of -rpe_none, -rpe_pair, -rpe_all or -rpe_header "
+            "to describe the phase-encoding design"
+        )
     if len(modes) > 1:
         raise ValueError(
             "only one -rpe_* option may be given, got: " + ", ".join(f"-rpe_{m}" for m in modes)
@@ -1868,7 +1871,19 @@ def _frozen_eddy_groups(
     run.command("mrconvert -force working.mif dwiec.mif", show=False)
 
 
-def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
+def run_eddy(
+    dwi_metadata: dict, rpe_mode: RpeMode, rpe_pair: str | None = None, gnc_enabled: bool = False
+) -> None:
+    """
+    Run topup (if there is reverse-PE data) and eddy on working.mif, writing the result
+    back to working.mif.
+
+    Args:
+        dwi_metadata: DESIGNER's input metadata dict
+        rpe_mode: the phase-encoding design, from resolve_rpe_mode()
+        rpe_pair: the -rpe_pair image (the GNC-corrected copy if GNC ran), or None
+        gnc_enabled: whether GNC ran, so eddy must write displacement fields
+    """
     from mrtrix3 import MRtrixError, app, fsl, run
 
     # GNC (gradient nonlinearity correction) needs eddy's per-volume displacement
@@ -1876,11 +1891,6 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     # run_gnc_precorrection()/finalize_single_interpolation() in designer2/gnc/pipeline.py.
     # gnc_enabled and its scope (rpe_pair/rpe_none only) are resolved in
     # designer.py's execute().
-
-    # Use the GNC-corrected rpe_pair (if GNC ran) throughout this function
-    # instead of reading/mutating the global app.ARGS.rpe_pair.
-    rpe_pair = gnc_rpe_pair if gnc_rpe_pair else app.ARGS.rpe_pair
-    rpe_mode = _resolve_rpe_mode(rpe_pair, app.ARGS.rpe_none, app.ARGS.rpe_all, app.ARGS.rpe_header)
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width

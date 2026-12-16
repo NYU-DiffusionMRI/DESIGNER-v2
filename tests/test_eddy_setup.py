@@ -11,7 +11,7 @@ from designer2.pipeline.steps import (
     _eddy_options,
     _fakeb_grad,
     _has_variable,
-    _resolve_rpe_mode,
+    resolve_rpe_mode,
 )
 
 
@@ -84,17 +84,17 @@ def test_fakeb_grad_single_volume_series(tmp_path):
 )
 def test_resolve_rpe_mode(kwargs, expected):
     args = {"rpe_pair": None, "rpe_none": False, "rpe_all": None, "rpe_header": False} | kwargs
-    assert _resolve_rpe_mode(**args) is expected
+    assert resolve_rpe_mode(**args) is expected
 
 
 def test_resolve_rpe_mode_rejects_no_option():
     with pytest.raises(ValueError, match="needs one of"):
-        _resolve_rpe_mode(rpe_pair=None, rpe_none=False, rpe_all=None, rpe_header=False)
+        resolve_rpe_mode(rpe_pair=None, rpe_none=False, rpe_all=None, rpe_header=False)
 
 
 def test_resolve_rpe_mode_rejects_several_options():
     with pytest.raises(ValueError, match="-rpe_pair, -rpe_none"):
-        _resolve_rpe_mode(rpe_pair="/data/pa.nii.gz", rpe_none=True, rpe_all=None, rpe_header=False)
+        resolve_rpe_mode(rpe_pair="/data/pa.nii.gz", rpe_none=True, rpe_all=None, rpe_header=False)
 
 
 def test_rpe_mode_is_a_str():

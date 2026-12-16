@@ -4,6 +4,7 @@ from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coef
 from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
 from designer2.pipeline.steps import (
     create_brainmask,
+    resolve_rpe_mode,
     run_ants_moco,
     run_b1correct,
     run_degibbs_flexible,
@@ -342,13 +343,14 @@ def execute():  # pylint: disable=unused-variable
     import pandas as pd
     from mrtrix3 import MRtrixError, app, fsl, run  # pylint: disable=no-name-in-module, import-outside-toplevel
 
-    if app.ARGS.eddy and not (
-        app.ARGS.rpe_none or app.ARGS.rpe_pair or app.ARGS.rpe_all or app.ARGS.rpe_header
-    ):
-        raise MRtrixError(
-            "-eddy needs one of -rpe_none, -rpe_pair, -rpe_all or -rpe_header "
-            "to describe the phase-encoding design"
-        )
+    rpe_mode = None
+    if app.ARGS.eddy:
+        try:
+            rpe_mode = resolve_rpe_mode(
+                app.ARGS.rpe_pair, app.ARGS.rpe_none, app.ARGS.rpe_all, app.ARGS.rpe_header
+            )
+        except ValueError as err:
+            raise MRtrixError(str(err)) from err
 
     if app.ARGS.set_seed:
         seed = 42
@@ -504,7 +506,14 @@ def execute():  # pylint: disable=unused-variable
 
     # eddy current, succeptibility, motion correction
     if app.ARGS.eddy:
-        run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=gnc_rpe_pair, gnc_enabled=gnc_enabled)
+        assert rpe_mode is not None  # resolved at the top of execute() whenever -eddy is given
+        # the GNC-corrected rpe_pair if GNC ran; app.ARGS.rpe_pair itself is never modified
+        run_eddy(
+            dwi_metadata,
+            rpe_mode,
+            rpe_pair=gnc_rpe_pair or app.ARGS.rpe_pair,
+            gnc_enabled=gnc_enabled,
+        )
 
     # if app.ARGS.denoise_after_eddy:
     #     run_sigma_denoiser(dwi_metadata)
