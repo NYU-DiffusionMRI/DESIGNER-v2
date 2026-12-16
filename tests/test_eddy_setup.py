@@ -80,12 +80,16 @@ def test_fakeb_grad_single_volume_series(tmp_path):
         ({"rpe_none": True}, RpeMode.NONE),
         ({"rpe_all": "/data/rpe_dwi.nii.gz"}, RpeMode.ALL),
         ({"rpe_header": True}, RpeMode.HEADER),
-        ({}, None),
     ],
 )
 def test_resolve_rpe_mode(kwargs, expected):
     args = {"rpe_pair": None, "rpe_none": False, "rpe_all": None, "rpe_header": False} | kwargs
     assert _resolve_rpe_mode(**args) is expected
+
+
+def test_resolve_rpe_mode_rejects_no_option():
+    with pytest.raises(ValueError, match="needs one of"):
+        _resolve_rpe_mode(rpe_pair=None, rpe_none=False, rpe_all=None, rpe_header=False)
 
 
 def test_resolve_rpe_mode_rejects_several_options():

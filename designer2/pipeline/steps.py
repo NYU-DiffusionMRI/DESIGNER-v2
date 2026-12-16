@@ -545,11 +545,11 @@ class RpeMode(StrEnum):
 
 def _resolve_rpe_mode(
     rpe_pair: str | None, rpe_none: bool, rpe_all: str | None, rpe_header: bool
-) -> RpeMode | None:
+) -> RpeMode:
     """
     Return the RPE mode from the -rpe_* options.
 
-    The options are mutually exclusive (enforced when the command line is parsed).
+    Exactly one option must be set (designer also checks this when parsing its arguments).
 
     Args:
         rpe_pair: -rpe_pair image path (the GNC-corrected one, if GNC ran)
@@ -558,10 +558,10 @@ def _resolve_rpe_mode(
         rpe_header: -rpe_header flag
 
     Returns:
-        The mode, or None if no -rpe_* option was given
+        The mode
 
     Raises:
-        ValueError: if more than one option is set
+        ValueError: if no option or more than one option is set
     """
     given = {
         RpeMode.PAIR: bool(rpe_pair),
@@ -570,11 +570,13 @@ def _resolve_rpe_mode(
         RpeMode.HEADER: rpe_header,
     }
     modes = [mode for mode, is_set in given.items() if is_set]
+    if not modes:
+        raise ValueError("eddy needs one of -rpe_pair, -rpe_none, -rpe_all or -rpe_header")
     if len(modes) > 1:
         raise ValueError(
             "only one -rpe_* option may be given, got: " + ", ".join(f"-rpe_{m}" for m in modes)
         )
-    return modes[0] if modes else None
+    return modes[0]
 
 
 def _eddy_options(set_seed: bool) -> str:
@@ -1879,11 +1881,6 @@ def run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=None, gnc_enabled=False):
     # instead of reading/mutating the global app.ARGS.rpe_pair.
     rpe_pair = gnc_rpe_pair if gnc_rpe_pair else app.ARGS.rpe_pair
     rpe_mode = _resolve_rpe_mode(rpe_pair, app.ARGS.rpe_none, app.ARGS.rpe_all, app.ARGS.rpe_header)
-
-    if rpe_mode is None:  # designer rejects this when parsing its arguments
-        raise MRtrixError(
-            "the eddy option must run alongside -rpe_pair, -rpe_none, -rpe_all, or -rpe_header option"
-        )
 
     terminal_width = shutil.get_terminal_size().columns
     separator = "=" * terminal_width
