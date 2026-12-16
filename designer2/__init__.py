@@ -1,4 +1,4 @@
-__version__ = "2.0.18"
+__version__ = "2.0.19"
 
 import designer2.mpcomplex as mpcomplex
 import designer2.rpg as rpg
