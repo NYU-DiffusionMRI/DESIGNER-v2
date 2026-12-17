@@ -16,7 +16,7 @@ Usage:
               of the checkout holding this script. Paths of the data are
               normalised by the comparison, so either checkout's copy is fine.
   --gnc-coeff gradient coefficient file for the *_gnc cases (default:
-              /workspaces/DESIGNER-v2/coeff_AC506.grad; its sha256 is saved
+              data/coeff_AC506.grad of the checkout; its sha256 is saved
               in each run's run_case.json, which the comparison checks)
   -j N        run up to N cases at once (default 1)
 
@@ -44,9 +44,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RUNNER = HERE / "designer"
 DEFAULT_DATA = HERE.parent.parent / "tests" / "data"
-# Scanner gradient coefficient file for the GNC cases. Not in the repo (it is
-# untracked in the main checkout); its checksum is recorded with each run.
-DEFAULT_GNC_COEFF = Path("/workspaces/DESIGNER-v2/coeff_AC506.grad")
+# Scanner gradient coefficient file for the GNC cases. Not in the repo: it lives
+# in data/ (gitignored); its checksum is recorded with each run.
+DEFAULT_GNC_COEFF = HERE.parent.parent / "data" / "coeff_AC506.grad"
 GNC_COEFF = DEFAULT_GNC_COEFF  # set from --gnc-coeff
 DERIVED = Path("/nonexistent")  # set in main(): <out>/_inputs, see build_derived()
 

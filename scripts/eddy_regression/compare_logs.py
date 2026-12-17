@@ -10,6 +10,7 @@ different dirs and reading inputs from different copies, still compare:
   <CWD>       the dir the run was started from
   <CHECKOUT>  the checkout designer2 was imported from
   <VENV>      the Python environment
+  <HARNESS>   the dir of the harness runner (from run_case.json, if present)
 
 Usage:
     python scripts/eddy_regression/compare_logs.py <ref/commands.jsonl> <new/commands.jsonl>
@@ -33,6 +34,15 @@ def _launch_cwd(header: dict, records: list[dict]) -> str | None:
     # launch dir.
     first = next((r for r in records if r["kind"] in ("command", "function")), None)
     return first["cwd"] if first else None
+
+
+def _harness_dir(run_dir: Path) -> str | None:
+    """Dir of the runner script recorded in run_case.json (cmd[1]), if any."""
+    meta = run_dir / "run_case.json"
+    if not meta.is_file():
+        return None
+    cmd = json.loads(meta.read_text()).get("cmd", [])
+    return os.path.dirname(cmd[1]) if len(cmd) > 1 else None
 
 
 def recorded_run_root(argv: list[str], launch_cwd: str | None = None) -> str | None:
@@ -72,7 +82,7 @@ def replacements_for(
     """Path -> placeholder pairs for one run, longest path first.
 
     When two placeholders name the same path, the later assignment below
-    wins: <RUN> > <INn> > <CWD> > <CHECKOUT> > <VENV>.
+    wins: <RUN> > <INn> > <CWD> > <CHECKOUT> > <VENV> > <HARNESS>.
     """
     argv = header.get("argv", [])
     launch_cwd = _launch_cwd(header, records or [])
@@ -85,6 +95,7 @@ def replacements_for(
                 if p != os.sep:
                     pairs[p] = placeholder
 
+    put(_harness_dir(run_dir), "<HARNESS>")
     put(header.get("venv"), "<VENV>")
     put(header.get("checkout"), "<CHECKOUT>")
     put(launch_cwd, "<CWD>")

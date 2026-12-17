@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Run the eddy cases on a commit and compare with the main baseline.
-# The commit is checked out into a temporary snapshot, so you can keep editing while it runs.
+# Only designer2 comes from COMMIT (checked out into a temporary snapshot), so you can keep
+# editing designer2 while it runs. The harness (scripts/eddy_regression/*) runs from this
+# working tree: uncommitted edits to it take effect, so don't edit it during a run.
 #
 # Usage: scripts/eddy_regression/check.sh [-c COMMIT] [CASE ...]
 #   no CASE  full run: all cases
