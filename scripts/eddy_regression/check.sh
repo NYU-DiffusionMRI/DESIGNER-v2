@@ -33,8 +33,16 @@ git worktree add -q --detach "$OUT/checkout" "$SHA" || exit 2
 trap 'git -C "$REPO" worktree remove --force "$OUT/checkout"' EXIT
 ln -s "$REPO/.venv" "$OUT/checkout/.venv"
 
+# designer2 is in src/ since the src-layout move; older commits have it at the repo root.
+PKG_ROOT=$OUT/checkout
+[ -d "$OUT/checkout/src/designer2" ] && PKG_ROOT=$OUT/checkout/src
+# The snapshot has no built C++ extension: use this checkout's (built by `uv sync`).
+RPG=("$REPO"/src/designer2/rpg.*.so)
+[ -e "${RPG[0]}" ] || { echo "designer2.rpg is not built: run uv sync"; exit 2; }
+ln -s "${RPG[@]}" "$PKG_ROOT/designer2/"
+
 echo "testing $SHA -> $OUT"
-PYTHONPATH="$OUT/checkout${PYTHONPATH:+:$PYTHONPATH}" .venv/bin/python scripts/eddy_regression/run_case.py \
+PYTHONPATH="$PKG_ROOT${PYTHONPATH:+:$PYTHONPATH}" .venv/bin/python scripts/eddy_regression/run_case.py \
     --checkout "$OUT/checkout" --out "$OUT" -j 4 "${CASES[@]}"
 [ $BUILD = 1 ] && exit 0
 for c in "${CASES[@]}"; do
