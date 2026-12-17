@@ -93,8 +93,7 @@ FROM production AS test
 # Copy only the tests directory from the test-context
 COPY --from=test-context . /app/tests
 
-# Add the dev dependency group (pytest etc.) and reinstall designer2 in editable mode.
-# Editable mode builds designer2.rpg in-place under /app/designer2, so it is importable even when
-# /app shadows the site-packages install (e.g. pytest run from /app).
+# Add the dev dependency group (pytest etc.). designer2 stays a non-editable install, so the tests
+# run against the same installed package that ships in the production image, not /app/src.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked
+    uv sync --locked --no-editable
