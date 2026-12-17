@@ -111,6 +111,14 @@ jobs:
               -t designer2:test \
               .
       - run:
+          name: Check e2e tests use the installed wheel
+          # Same image and working dir as the e2e run: designer2 must come from site-packages, not /app
+          command: |
+            docker run --rm \
+              -w /app \
+              designer2:test \
+              python -c "import designer2, designer2.rpg; print(\"designer2 from\", designer2.__file__); assert \"site-packages\" in designer2.__file__"
+      - run:
           name: Run e2e tests
           command: |
             docker run --rm \
@@ -169,4 +177,3 @@ workflows:
               ignore: /.*/
           context:
             - DockerHub
-  
