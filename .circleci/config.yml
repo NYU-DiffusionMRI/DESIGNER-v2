@@ -16,9 +16,9 @@ commands:
             docker run --rm $DOCKERHUB_USERNAME/designer2:<<parameters.tag>> designer -version
       - run:
           name: Test Python environment (uv venv, C++ extension, CPU-only torch)
-          # "designer" must be ours from .venv, not FSL's; -w /tmp so /app/designer2 (source, no .so) can't shadow the installed package
+          # "designer" must be ours from .venv, not FSL's
           command: |
-            docker run --rm -w /tmp $DOCKERHUB_USERNAME/designer2:<<parameters.tag>> sh -c '
+            docker run --rm $DOCKERHUB_USERNAME/designer2:<<parameters.tag>> sh -c '
               echo "designer -> $(which designer)" &&
               test "$(which designer)" = /app/.venv/bin/designer &&
               python -c "import designer2.rpg, torch; assert \"site-packages\" in designer2.rpg.__file__; assert torch.version.cuda is None; print(designer2.rpg.__file__, torch.__version__)" &&
