@@ -7,12 +7,9 @@ from pathlib import Path
 import numpy as np
 
 from designer2.eddy.context import EddyContext, finalize_gnc_single_interpolation
+from designer2.eddy.fsl import run_fsl_eddy, run_topup_and_prepare_for_eddy
 from designer2.pipeline.inputs import splitext_
 from designer2.pipeline.steps import run_degibbs_flexible
-from designer2.utils import (
-    run_fsl_eddy,
-    run_topup_and_prepare_for_eddy,
-)
 
 
 def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:

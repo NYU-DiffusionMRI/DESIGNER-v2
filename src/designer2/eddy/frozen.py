@@ -10,13 +10,10 @@ from pathlib import Path
 
 import numpy as np
 
+from designer2.eddy.fsl import run_fsl_eddy, run_topup_and_prepare_for_eddy
 from designer2.pipeline.inputs import splitext_
 from designer2.pipeline.steps import group_alignment
-from designer2.utils import (
-    run_fsl_eddy,
-    run_skullstrip,
-    run_topup_and_prepare_for_eddy,
-)
+from designer2.utils import run_skullstrip
 
 
 def _frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_metadata):

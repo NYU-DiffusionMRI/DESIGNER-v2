@@ -17,14 +17,10 @@ from designer2.eddy.frozen import (
     _frozen_eddy_rpe_header,
     _frozen_variable_te_rpe_b0s,
 )
+from designer2.eddy.fsl import resolve_eddy_executable, run_fsl_eddy
 from designer2.eddy.rpe_all import _eddy_rpe_all
 from designer2.eddy.rpe_pair import _eddy_rpe_pair
-from designer2.utils import (
-    force_remove,
-    resolve_eddy_executable,
-    run_fsl_eddy,
-    run_skullstrip,
-)
+from designer2.utils import force_remove, run_skullstrip
 
 
 class RpeMode(StrEnum):
