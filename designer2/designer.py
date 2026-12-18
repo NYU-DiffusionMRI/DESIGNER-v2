@@ -3,7 +3,9 @@
 from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
 from designer2.pipeline.steps import (
+    RpeMode,
     create_brainmask,
+    resolve_rpe_mode,
     run_ants_moco,
     run_b1correct,
     run_degibbs_flexible,
@@ -255,7 +257,7 @@ def usage(cmdline):  # pylint: disable=unused-variable
     rpe_options.add_argument(
         "-eddy_fakeb",
         metavar=("<factor1,factor2,..."),
-        help="specify how b-values of the input series should be scaled, for use with variable TE or b-shape data.",
+        help="specify how b-values of the input series should be scaled, for use with variable TE or b-shape data. Supported with -rpe_pair or -rpe_none (not -rpe_all).",
         default=None,
     )
     rpe_options.add_argument(
@@ -289,6 +291,7 @@ def usage(cmdline):  # pylint: disable=unused-variable
         help="path to a not yet existing directory you want to save eddy_quad output to",
     )
     rpe_options.add_argument("-eddy_quad_off", action="store_true", help="skip eddy_quad")
+    cmdline.flag_mutually_exclusive_options(["rpe_none", "rpe_pair", "rpe_all", "rpe_header"])
 
     gnc_options = cmdline.add_argument_group("Options for gradient nonlinearity correction")
     gnc_options.add_argument(
@@ -339,7 +342,20 @@ def execute():  # pylint: disable=unused-variable
 
     import numpy as np
     import pandas as pd
-    from mrtrix3 import MRtrixError, app, fsl, run  # pylint: disable=no-name-in-module, import-outside-toplevel
+    from mrtrix3 import MRtrixError, app, fsl, image, run  # pylint: disable=no-name-in-module, import-outside-toplevel
+
+    rpe_mode = None
+    if app.ARGS.eddy:
+        try:
+            rpe_mode = resolve_rpe_mode(
+                app.ARGS.rpe_pair, app.ARGS.rpe_none, app.ARGS.rpe_all, app.ARGS.rpe_header
+            )
+        except ValueError as err:
+            raise MRtrixError(str(err)) from err
+        if rpe_mode is RpeMode.ALL and app.ARGS.eddy_fakeb is not None:
+            raise MRtrixError(
+                "-eddy_fakeb is not supported with -rpe_all; use -rpe_pair or -rpe_none"
+            )
 
     if app.ARGS.set_seed:
         seed = 42
@@ -390,6 +406,21 @@ def execute():  # pylint: disable=unused-variable
         rpe_json = base + ".json"
 
         get_input_info(rpe_path, rpe_bval, rpe_bvec, rpe_json)
+
+        # -rpe_pair takes b=0 volumes only; a same-name .bval, if present, must agree
+        if os.path.exists(rpe_bval):
+            rpe_bvals = np.loadtxt(rpe_bval, ndmin=1)
+            if np.any(rpe_bvals > app.ARGS.bzero_threshold):
+                raise MRtrixError(
+                    f"-rpe_pair takes b=0 volumes only, but {rpe_bval} has b-values above "
+                    f"{app.ARGS.bzero_threshold:g}; extract the b=0 volumes first (e.g. dwiextract -bzero)"
+                )
+        else:
+            rpe_size = image.Header(rpe_path).size()
+            if len(rpe_size) == 4 and rpe_size[3] > 1:
+                app.console(
+                    f"-rpe_pair image has {rpe_size[3]} volumes and no {rpe_bval}; treating all as b=0"
+                )
 
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner
@@ -486,7 +517,14 @@ def execute():  # pylint: disable=unused-variable
 
     # eddy current, succeptibility, motion correction
     if app.ARGS.eddy:
-        run_eddy(shell_table, dwi_metadata, gnc_rpe_pair=gnc_rpe_pair, gnc_enabled=gnc_enabled)
+        assert rpe_mode is not None  # resolved at the top of execute() whenever -eddy is given
+        # the GNC-corrected rpe_pair if GNC ran; app.ARGS.rpe_pair itself is never modified
+        run_eddy(
+            dwi_metadata,
+            rpe_mode,
+            rpe_pair=gnc_rpe_pair or app.ARGS.rpe_pair,
+            gnc_enabled=gnc_enabled,
+        )
 
     # if app.ARGS.denoise_after_eddy:
     #     run_sigma_denoiser(dwi_metadata)
