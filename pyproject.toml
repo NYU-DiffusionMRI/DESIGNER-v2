@@ -76,7 +76,7 @@ dependencies = [
     "colorama==0.4.6",
     "gradunwarp @ git+https://github.com/Washington-University/gradunwarp.git@da4ceba7c16c8db2b53846bd455b53b24f840447",
     # CPU builds come from the pytorch-cpu index below (uv) or --extra-index-url (pip)
-    "torch==2.7.1",
+    "torch==2.13.0",
     "torchvision==0.22.1",
 ]
 
