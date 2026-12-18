@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
 
+from designer2.eddy import RpeMode, resolve_rpe_mode, run_eddy, run_eddy_quad
 from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
 from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
 from designer2.pipeline.steps import (
-    RpeMode,
     create_brainmask,
-    resolve_rpe_mode,
     run_ants_moco,
     run_b1correct,
     run_degibbs_flexible,
-    run_eddy,
-    run_eddy_quad,
     run_mppca,
     run_normalization,
     run_patch2self,
