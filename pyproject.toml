@@ -130,6 +130,7 @@ ignore = [
 # User-facing CLI warnings: no stacklevel until they move to MRtrix app.warn (see #169).
 "src/designer2/pipeline/inputs.py" = ["B028"]
 "src/designer2/pipeline/steps.py" = ["B028"]
+"src/designer2/eddy/runner.py" = ["B028"]
 "src/designer2/gnc/request.py" = ["B028"]
 
 [tool.ruff.lint.isort]
