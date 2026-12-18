@@ -342,7 +342,7 @@ def execute():  # pylint: disable=unused-variable
 
     import numpy as np
     import pandas as pd
-    from mrtrix3 import MRtrixError, app, fsl, run  # pylint: disable=no-name-in-module, import-outside-toplevel
+    from mrtrix3 import MRtrixError, app, fsl, image, run  # pylint: disable=no-name-in-module, import-outside-toplevel
 
     rpe_mode = None
     if app.ARGS.eddy:
@@ -414,6 +414,12 @@ def execute():  # pylint: disable=unused-variable
                 raise MRtrixError(
                     f"-rpe_pair takes b=0 volumes only, but {rpe_bval} has b-values above "
                     f"{app.ARGS.bzero_threshold:g}; extract the b=0 volumes first (e.g. dwiextract -bzero)"
+                )
+        else:
+            rpe_size = image.Header(rpe_path).size()
+            if len(rpe_size) == 4 and rpe_size[3] > 1:
+                app.console(
+                    f"-rpe_pair image has {rpe_size[3]} volumes and no {rpe_bval}; treating all as b=0"
                 )
 
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of

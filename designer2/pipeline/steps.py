@@ -1961,6 +1961,7 @@ def run_eddy(
         )
 
         if rpe_mode is RpeMode.PAIR:
+            assert rpe_pair is not None
             _eddy_rpe_pair(ctx, rpe_pair=rpe_pair)
 
         elif rpe_mode is RpeMode.NONE:
