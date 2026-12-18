@@ -16,7 +16,7 @@ from designer2.pipeline.steps import group_alignment
 from designer2.utils import run_skullstrip
 
 
-def _frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_metadata):
+def frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_metadata):
     """
     FROZEN (deprecation candidate, see #187): do not refactor or fix; moved out of run_eddy unchanged.
 
@@ -123,7 +123,7 @@ def _frozen_variable_te_rpe_b0s(rpe_pair, echo_times_per_series, stride, dwi_met
     return bidslist, rpe_bids_path
 
 
-def _frozen_eddy_rpe_header(
+def frozen_eddy_rpe_header(
     dwi_metadata: dict,
     eddy_proc_dir: Path,
     pe_dir: str,
@@ -193,7 +193,7 @@ def _frozen_eddy_rpe_header(
     )
 
 
-def _frozen_eddy_groups(
+def frozen_eddy_groups(
     dwi_metadata: dict,
     pe_dir: str,
     stride: str,
@@ -208,7 +208,7 @@ def _frozen_eddy_groups(
     FROZEN (-eddy_groups is broken on main and likely to be removed, see #187): one
     topup + eddy run per group of series, moved here unchanged from run_eddy.
 
-    bidslist / rpe_bids_path come from _frozen_variable_te_rpe_b0s, and are None unless
+    bidslist / rpe_bids_path come from frozen_variable_te_rpe_b0s, and are None unless
     the data has variable TE or b-shape and -rpe_pair is used.
     """
     from mrtrix3 import app, path, run

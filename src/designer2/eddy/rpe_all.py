@@ -13,7 +13,7 @@ from designer2.pipeline.steps import run_degibbs_flexible
 from designer2.utils import force_remove, get_bids_total_readout_time
 
 
-def _eddy_rpe_all(
+def run_rpe_all(
     ctx: EddyContext,
 ) -> None:
     """

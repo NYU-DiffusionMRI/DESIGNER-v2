@@ -369,7 +369,7 @@ def _rpe_pair_topup_input(
     return topupinputfile
 
 
-def _eddy_rpe_pair(
+def run_rpe_pair(
     ctx: EddyContext,
     rpe_pair: str,
 ) -> None:
