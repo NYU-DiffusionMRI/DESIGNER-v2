@@ -13,13 +13,13 @@ from colorama import Fore
 
 from designer2.eddy.context import EddyContext, finalize_gnc_single_interpolation
 from designer2.eddy.frozen import (
-    _frozen_eddy_groups,
-    _frozen_eddy_rpe_header,
-    _frozen_variable_te_rpe_b0s,
+    frozen_eddy_groups,
+    frozen_eddy_rpe_header,
+    frozen_variable_te_rpe_b0s,
 )
 from designer2.eddy.fsl import resolve_eddy_executable, run_fsl_eddy
-from designer2.eddy.rpe_all import _eddy_rpe_all
-from designer2.eddy.rpe_pair import _eddy_rpe_pair
+from designer2.eddy.rpe_all import run_rpe_all
+from designer2.eddy.rpe_pair import run_rpe_pair
 from designer2.utils import force_remove, run_skullstrip
 
 
@@ -128,7 +128,7 @@ def _fakeb_grad(
     return np.hstack((all_concatenated_bvecs, fake_bvals[:, np.newaxis]))
 
 
-def _eddy_rpe_none(
+def _run_rpe_none(
     ctx: EddyContext,
 ) -> None:
     """
@@ -247,12 +247,12 @@ def run_eddy(
     # get TE of the PA
     bidslist = rpe_bids_path = None  # read only by the frozen -eddy_groups path
     if variable_te_or_bshape and rpe_mode is RpeMode.PAIR:
-        bidslist, rpe_bids_path = _frozen_variable_te_rpe_b0s(
+        bidslist, rpe_bids_path = frozen_variable_te_rpe_b0s(
             rpe_pair, echo_times_per_series, stride, dwi_metadata
         )
 
     if app.ARGS.eddy_groups:
-        _frozen_eddy_groups(
+        frozen_eddy_groups(
             dwi_metadata=dwi_metadata,
             pe_dir=pe_dir,
             stride=stride,
@@ -284,16 +284,16 @@ def run_eddy(
 
         if rpe_mode is RpeMode.PAIR:
             assert rpe_pair is not None
-            _eddy_rpe_pair(ctx, rpe_pair=rpe_pair)
+            run_rpe_pair(ctx, rpe_pair=rpe_pair)
 
         elif rpe_mode is RpeMode.NONE:
-            _eddy_rpe_none(ctx)
+            _run_rpe_none(ctx)
 
         elif rpe_mode is RpeMode.ALL:
-            _eddy_rpe_all(ctx)
+            run_rpe_all(ctx)
 
         elif rpe_mode is RpeMode.HEADER:
-            _frozen_eddy_rpe_header(
+            frozen_eddy_rpe_header(
                 dwi_metadata=dwi_metadata,
                 eddy_proc_dir=eddy_proc_dir,
                 pe_dir=pe_dir,

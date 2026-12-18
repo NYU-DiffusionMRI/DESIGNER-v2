@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from designer2.gnc import finalize_single_interpolation
+
 
 @dataclass(frozen=True)
 class EddyContext:
@@ -31,8 +33,6 @@ def finalize_gnc_single_interpolation(eddy_proc_dir: Path, dwi_metadata: dict) -
         dwi_metadata: DESIGNER's input metadata dict (used for 'stride')
     """
     from mrtrix3 import image, run
-
-    from designer2.gnc import finalize_single_interpolation
 
     run.command("mrconvert -force dwiec.mif dwiec_gnc_doubleinterp.mif")
     n_volumes = int(image.Header("dwiec.mif").size()[3])
