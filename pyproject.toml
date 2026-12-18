@@ -62,7 +62,7 @@ dependencies = [
     "scs==3.2.4.post2",
     "six==1.16.0",
     "statsmodels==0.14.2",
-    "surfa==0.6.3",
+    "surfa==0.6.3",  # for synthstrip
     "tenacity==8.4.1",
     "threadpoolctl==3.5.0",
     "tifffile==2024.6.18",
@@ -73,7 +73,7 @@ dependencies = [
     "colorama==0.4.6",
     "gradunwarp @ git+https://github.com/Washington-University/gradunwarp.git@da4ceba7c16c8db2b53846bd455b53b24f840447",
     # CPU builds come from the pytorch-cpu index below (uv) or --extra-index-url (pip)
-    "torch==2.7.1",
+    "torch==2.7.1",  # for synthstrip
     "torchvision==0.22.1",
 ]
 
