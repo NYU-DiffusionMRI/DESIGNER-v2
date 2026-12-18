@@ -7,15 +7,10 @@ from pathlib import Path
 import numpy as np
 
 from designer2.eddy.context import EddyContext
+from designer2.eddy.fsl import run_fsl_eddy, run_topup_and_prepare_for_eddy, write_rpe_all_pe_scheme
 from designer2.pipeline.inputs import splitext_
 from designer2.pipeline.steps import run_degibbs_flexible
-from designer2.utils import (
-    compute_jacobian_weight_for_rpe_all,
-    get_bids_total_readout_time,
-    run_fsl_eddy,
-    run_topup_and_prepare_for_eddy,
-    write_rpe_all_pe_scheme,
-)
+from designer2.utils import force_remove, get_bids_total_readout_time
 
 
 def _eddy_rpe_all(
@@ -299,3 +294,49 @@ def _eddy_rpe_all(
     run.function(os.remove, weight_rev)
     run.command("mv dwiec_combined.mif dwiec.mif")
     run.function(os.remove, "tmp.mif")
+
+
+def compute_jacobian_weight_for_rpe_all(
+    field_map_path: str | Path,
+    pe_config_row: np.ndarray,
+    output_suffix: str,
+    scratch_dir: str | Path = ".",
+):
+    """
+    Compute Jacobian-based weight for -rpe_all volume recombination.
+
+    Creates weight image based on distortion field Jacobian.
+    Weight = J² where J = 1 + ∂(field)/∂(PE_direction)
+    Higher weight indicates less distortion → higher contribution in recombination.
+
+    Args:
+        field_map_path: Path to topup field map image
+        pe_config_row: Single row from eddy_config.txt [pe_x, pe_y, pe_z, readout_time]
+        output_suffix: Suffix for output weight file (e.g., 'fwd', 'rev')
+        scratch_dir: Directory for output file (default: current directory)
+    """
+    from mrtrix3 import app, run
+
+    pe_axis = int(np.where(pe_config_row[:3] != 0)[0][0])  # 0=x,1=y,2=z
+    pe_sign = float(pe_config_row[pe_axis])  # +1 or -1
+    readout = float(pe_config_row[3])
+
+    scratch_dir = Path(scratch_dir)
+    jac = scratch_dir / f"jac_{output_suffix}.mif"
+    wgt = scratch_dir / f"weight_{output_suffix}.mif"
+
+    sign_mult = " -1.0 -mult" if pe_sign < 0 else ""
+
+    app.console(f"Computing Jacobian-based weight for {output_suffix} PE direction")
+
+    # J = max(0, 1 + d( field*readout*sign ) / dPE)
+    run.command(
+        f"mrcalc {field_map_path} {readout} -mult{sign_mult} - | "
+        f"mrfilter - gradient - | "
+        f"mrconvert - -coord 3 {pe_axis} -axes 0,1,2 - | "
+        f"mrcalc 1.0 - -add 0.0 -max {jac}",
+    )
+
+    # weight = J^2
+    run.command(f"mrcalc {jac} {jac} -mult {wgt}")
+    force_remove(jac)
