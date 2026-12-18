@@ -6,13 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from designer2.pipeline.steps import (
-    RpeMode,
-    _eddy_options,
-    _fakeb_grad,
-    _has_variable,
-    resolve_rpe_mode,
-)
+from designer2.eddy import RpeMode, resolve_rpe_mode
+from designer2.eddy.runner import _eddy_options, _fakeb_grad, _has_variable
 
 
 def test_eddy_options_without_seed():
