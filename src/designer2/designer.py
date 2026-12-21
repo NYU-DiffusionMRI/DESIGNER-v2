@@ -428,18 +428,6 @@ def execute():  # pylint: disable=unused-variable
                     f"-rpe_pair image has {rpe_size[3]} volumes and no {rpe_bval}; treating all as b=0"
                 )
 
-    # topup's forward b0 must come from a series at the -rpe_pair echo time (any series
-    # with a single TE); resolved now so a bad -rpe_te fails before any processing
-    b0pe_series = None
-    if rpe_mode is RpeMode.PAIR:
-        te_per_series_s = [te_to_seconds(te) for te in dwi_metadata["TE"]]
-        try:
-            # -rpe_te is already in seconds (echo_time_seconds)
-            rpe_te_s = resolve_rpe_te(app.ARGS.rpe_te, read_sidecar_echo_time(rpe_json))
-            b0pe_series = resolve_b0pe_series(te_per_series_s, rpe_te_s)
-        except ValueError as err:
-            raise MRtrixError(str(err)) from err
-
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner
     gnc_enabled = False
@@ -475,6 +463,19 @@ def execute():  # pylint: disable=unused-variable
 
     # convert input data to .mif format and concatenate
     convert_input_data(dwi_metadata)
+
+    # topup's forward b0 must come from a series at the -rpe_pair echo time (any series
+    # with a single TE). dwi_metadata["TE"] is set by convert_input_data(); resolved
+    # here, before any processing, so a bad -rpe_te fails early
+    b0pe_series = None
+    if rpe_mode is RpeMode.PAIR:
+        te_per_series_s = [te_to_seconds(te) for te in dwi_metadata["TE"]]
+        try:
+            # -rpe_te is already in seconds (echo_time_seconds)
+            rpe_te_s = resolve_rpe_te(app.ARGS.rpe_te, read_sidecar_echo_time(rpe_json))
+            b0pe_series = resolve_b0pe_series(te_per_series_s, rpe_te_s)
+        except ValueError as err:
+            raise MRtrixError(str(err)) from err
 
     # get a table of b-shells, echo times, and b-shapes
     shell_table = create_shell_table(dwi_metadata)
