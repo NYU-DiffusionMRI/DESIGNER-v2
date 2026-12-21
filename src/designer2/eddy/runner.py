@@ -161,7 +161,11 @@ def _run_rpe_none(
 
 
 def run_eddy(
-    dwi_metadata: dict, rpe_mode: RpeMode, rpe_pair: str | None = None, gnc_enabled: bool = False
+    dwi_metadata: dict,
+    rpe_mode: RpeMode,
+    rpe_pair: str | None = None,
+    b0pe_series: Sequence[int] | None = None,
+    gnc_enabled: bool = False,
 ) -> None:
     """
     Run topup (if there is reverse-PE data) and eddy on working.mif, writing the result
@@ -171,6 +175,8 @@ def run_eddy(
         dwi_metadata: DESIGNER's input metadata dict
         rpe_mode: the phase-encoding design, from resolve_rpe_mode()
         rpe_pair: the -rpe_pair image (the GNC-corrected copy if GNC ran), or None
+        b0pe_series: for -rpe_pair, the input series to take topup's forward b0 from
+            (resolve_b0pe_series())
         gnc_enabled: whether GNC ran, so eddy must write displacement fields
     """
     from mrtrix3 import MRtrixError, app, fsl, run
@@ -256,8 +262,8 @@ def run_eddy(
     )
 
     if rpe_mode is RpeMode.PAIR:
-        assert rpe_pair is not None
-        run_rpe_pair(ctx, rpe_pair=rpe_pair)
+        assert rpe_pair is not None and b0pe_series is not None
+        run_rpe_pair(ctx, rpe_pair=rpe_pair, b0pe_series=b0pe_series)
 
     elif rpe_mode is RpeMode.NONE:
         _run_rpe_none(ctx)

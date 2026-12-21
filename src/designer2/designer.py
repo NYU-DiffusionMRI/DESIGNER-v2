@@ -1,8 +1,22 @@
 #!/usr/bin/env python3
 
-from designer2.eddy import RpeMode, resolve_rpe_mode, run_eddy, run_eddy_quad
+from designer2.cli import echo_time_seconds
+from designer2.eddy import (
+    RpeMode,
+    resolve_b0pe_series,
+    resolve_rpe_mode,
+    resolve_rpe_te,
+    run_eddy,
+    run_eddy_quad,
+)
 from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
-from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
+from designer2.pipeline.inputs import (
+    convert_input_data,
+    create_shell_table,
+    get_input_info,
+    read_sidecar_echo_time,
+    te_to_seconds,
+)
 from designer2.pipeline.steps import (
     create_brainmask,
     run_ants_moco,
@@ -273,7 +287,8 @@ def usage(cmdline):  # pylint: disable=unused-variable
     )
     rpe_options.add_argument(
         "-rpe_te",
-        metavar=("<echo time (s)>"),
+        type=echo_time_seconds,
+        metavar=("<echo time (s or ms)>"),
         help="Specify the echo time of the reverse phase encoded image, if it is not accompanied by a bids .json sidecar.",
     )
     rpe_options.add_argument(
@@ -413,6 +428,18 @@ def execute():  # pylint: disable=unused-variable
                     f"-rpe_pair image has {rpe_size[3]} volumes and no {rpe_bval}; treating all as b=0"
                 )
 
+    # topup's forward b0 must come from a series at the -rpe_pair echo time (any series
+    # with a single TE); resolved now so a bad -rpe_te fails before any processing
+    b0pe_series = None
+    if rpe_mode is RpeMode.PAIR:
+        te_per_series_s = [te_to_seconds(te) for te in dwi_metadata["TE"]]
+        try:
+            # -rpe_te is already in seconds (echo_time_seconds)
+            rpe_te_s = resolve_rpe_te(app.ARGS.rpe_te, read_sidecar_echo_time(rpe_json))
+            b0pe_series = resolve_b0pe_series(te_per_series_s, rpe_te_s)
+        except ValueError as err:
+            raise MRtrixError(str(err)) from err
+
     # skip a requested gradient nonlinearity correction if the BIDS sidecars of
     # the inputs it would warp report it was already applied on the scanner
     gnc_enabled = False
@@ -513,6 +540,7 @@ def execute():  # pylint: disable=unused-variable
             dwi_metadata,
             rpe_mode,
             rpe_pair=gnc_rpe_pair or app.ARGS.rpe_pair,
+            b0pe_series=b0pe_series,
             gnc_enabled=gnc_enabled,
         )
 

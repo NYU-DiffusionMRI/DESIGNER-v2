@@ -1,5 +1,7 @@
 """Input handling for designer: read series metadata, merge inputs into the working image, and build the shell table."""
 
+import json
+import os
 from pathlib import Path
 
 
@@ -20,6 +22,22 @@ def te_to_seconds(te: float) -> float:
     above 1 are taken as milliseconds.
     """
     return te / 1000 if te > 1 else te
+
+
+def read_sidecar_echo_time(json_path: str) -> float | None:
+    """
+    Return EchoTime from a BIDS .json sidecar, in seconds.
+
+    Args:
+        json_path: Path of the sidecar (may not exist)
+
+    Returns:
+        The echo time in seconds, or None if there is no sidecar or no EchoTime in it
+    """
+    if not os.path.exists(json_path):
+        return None
+    echo_time = json.loads(Path(json_path).read_text()).get("EchoTime")
+    return None if echo_time is None else te_to_seconds(float(echo_time))
 
 
 # determine the type and number of input datasets

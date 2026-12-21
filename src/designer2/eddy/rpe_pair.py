@@ -10,70 +10,120 @@ import numpy as np
 
 from designer2.eddy.context import EddyContext, finalize_gnc_single_interpolation
 from designer2.eddy.fsl import run_fsl_eddy, run_topup_and_prepare_for_eddy
-from designer2.pipeline.inputs import splitext_, te_to_seconds
+from designer2.pipeline.inputs import splitext_
 from designer2.pipeline.steps import run_degibbs_flexible
 
 # Echo times (in s) that differ by less than this are the same: inputs are rounded to 1 ms or finer.
 _TE_TOLERANCE_S = 5e-4
 
 
-def resolve_rpe_te(cli_te: float | None, sidecar_te: float | None) -> float:
+def resolve_rpe_te(cli_te_s: float | None, sidecar_te_s: float | None) -> float | None:
     """
-    Return the -rpe_pair image's echo time in seconds, from -rpe_te and/or its .json sidecar.
+    Return the -rpe_pair image's echo time, from -rpe_te and/or its .json sidecar.
 
     Args:
-        cli_te: -rpe_te (s or ms), or None if not given
-        sidecar_te: EchoTime from the -rpe_pair image's sidecar (s), or None
+        cli_te_s: -rpe_te in seconds, or None if not given
+        sidecar_te_s: EchoTime from the -rpe_pair image's sidecar in seconds, or None
 
     Returns:
-        The echo time in seconds
+        The echo time in seconds (-rpe_te if both are given), or None if neither is
 
     Raises:
-        ValueError: neither is given, or they disagree
+        ValueError: both are given and they disagree
     """
-    if cli_te is None and sidecar_te is None:
-        raise ValueError(
-            "the -rpe_pair image's echo time is unknown: give -rpe_te or a .json sidecar "
-            "with EchoTime next to the image"
-        )
-    if cli_te is None:
-        return te_to_seconds(sidecar_te)
-    cli_te_s = te_to_seconds(cli_te)
-    if sidecar_te is not None and not math.isclose(
-        cli_te_s, te_to_seconds(sidecar_te), abs_tol=_TE_TOLERANCE_S
+    if cli_te_s is None:
+        return sidecar_te_s
+    if sidecar_te_s is not None and not math.isclose(
+        cli_te_s, sidecar_te_s, abs_tol=_TE_TOLERANCE_S
     ):
         raise ValueError(
-            f"-rpe_te ({cli_te}) does not match EchoTime in the -rpe_pair image's "
-            f"sidecar ({sidecar_te})"
+            f"-rpe_te ({cli_te_s * 1000:g} ms) does not match EchoTime in the -rpe_pair "
+            f"image's sidecar ({sidecar_te_s * 1000:g} ms)"
         )
     return cli_te_s
 
 
-def matching_te_series(te_per_series_s: Sequence[float], rpe_te_s: float) -> int:
+def matching_te_series(te_per_series_s: Sequence[float], rpe_te_s: float) -> list[int]:
     """
-    Return the index of the first input series acquired at the -rpe_pair image's echo time.
+    Return the indices of the input series acquired at the -rpe_pair image's echo time.
 
-    Its b0 is the one to pair with the reverse-PE b0 for topup: b0s at another TE
-    differ in contrast, which topup would take for distortion. Series sharing a TE
-    have the same b0 (a b0 has no b-shape), so the first match is as good as any.
+    Their b0s are the ones to pair with the reverse-PE b0 for topup: b0s at another
+    TE differ in contrast, which topup would take for distortion.
 
     Args:
         te_per_series_s: Echo time of each input series, in seconds
         rpe_te_s: Echo time of the -rpe_pair image, in seconds
 
     Returns:
-        Index of the first series whose echo time matches
+        Indices of the matching series, in input order
 
     Raises:
         ValueError: no series matches
     """
-    for idx, te in enumerate(te_per_series_s):
-        if math.isclose(te, rpe_te_s, abs_tol=_TE_TOLERANCE_S):
-            return idx
-    raise ValueError(
-        f"no input series matches the -rpe_pair image's echo time ({rpe_te_s * 1000:g} ms); "
-        f"series echo times: {', '.join(f'{te * 1000:g} ms' for te in te_per_series_s)}"
+    matches = [
+        idx
+        for idx, te in enumerate(te_per_series_s)
+        if math.isclose(te, rpe_te_s, abs_tol=_TE_TOLERANCE_S)
+    ]
+    if not matches:
+        raise ValueError(
+            f"no input series matches the -rpe_pair image's echo time ({rpe_te_s * 1000:g} ms); "
+            f"series echo times: {', '.join(f'{te * 1000:g} ms' for te in te_per_series_s)}"
+        )
+    return matches
+
+
+def resolve_b0pe_series(te_per_series_s: Sequence[float], rpe_te_s: float | None) -> list[int]:
+    """
+    Return the input series to take topup's forward b0 from, for -rpe_pair.
+
+    These are the series at the -rpe_pair image's echo time. With a single TE every
+    series matches, and the RPE echo time is not needed (single-TE input often has
+    no TE information at all).
+
+    Args:
+        te_per_series_s: Echo time of each input series, in seconds
+        rpe_te_s: Echo time of the -rpe_pair image in seconds (resolve_rpe_te()),
+            or None if unknown
+
+    Returns:
+        Indices of the series, in input order
+
+    Raises:
+        ValueError: variable-TE input and the RPE echo time is unknown, or no
+            series matches it
+    """
+    if len(set(te_per_series_s)) == 1:
+        return list(range(len(te_per_series_s)))
+    if rpe_te_s is None:
+        raise ValueError(
+            "the input series have different echo times, but the -rpe_pair image's is "
+            "unknown: give -rpe_te or a .json sidecar with EchoTime next to the image"
+        )
+    return matching_te_series(te_per_series_s, rpe_te_s)
+
+
+def _b0pe_command(b0pe_src: str, volumes: str | None, out: str) -> str:
+    """
+    Return the command writing topup's forward b0: the first b0 of b0pe_src, or of
+    the given volumes of it (comma-separated indices; None for all volumes).
+    """
+    if volumes is None:
+        return f"dwiextract -bzero {b0pe_src} - | mrconvert -coord 3 0 - {out}"
+    return (
+        f"mrconvert -coord 3 {volumes} {b0pe_src} - | dwiextract -bzero - - | "
+        f"mrconvert -coord 3 0 - {out}"
     )
+
+
+def _b0pe_volumes(idxlist: Sequence[str], series: Sequence[int]) -> str | None:
+    """
+    Return the volumes of the given input series (comma-separated, from
+    dwi_metadata["idxlist"]), or None if they are all the series: no selection needed.
+    """
+    if len(series) == len(idxlist):
+        return None
+    return ",".join(idxlist[i] for i in series)
 
 
 def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:
@@ -134,6 +184,7 @@ def _rpe_pair_b0s_bids(
     rpe_pair: str,
     rpe_bids_path: str,
     b0pe_src: str,
+    b0pe_volumes: str | None,
 ) -> int:
     """
     With BIDS sidecars for the DWI and the RPE image: write b0pe.nii, b0rpe.nii and
@@ -143,7 +194,7 @@ def _rpe_pair_b0s_bids(
 
     rpe_dir = rpe_pair
 
-    run.command(f"dwiextract -bzero {b0pe_src} - | mrconvert -coord 3 0 - b0pe.mif")
+    run.command(_b0pe_command(b0pe_src, b0pe_volumes, "b0pe.mif"))
 
     rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
     n = 1
@@ -256,6 +307,7 @@ def _rpe_pair_b0s_no_bids(
     ctx: EddyContext,
     rpe_pair: str,
     b0pe_src: str,
+    b0pe_volumes: str | None,
 ) -> int:
     """
     Without BIDS sidecars: write b0pe.nii, b0rpe.nii and topup_acqp.txt (PE scheme: the
@@ -265,7 +317,7 @@ def _rpe_pair_b0s_no_bids(
 
     rpe_dir = rpe_pair
 
-    run.command(f"dwiextract -bzero {b0pe_src} - | mrconvert -coord 3 0 - b0pe.nii")
+    run.command(_b0pe_command(b0pe_src, b0pe_volumes, "b0pe.nii"))
 
     rpe_size = [int(s) for s in image.Header(rpe_dir).size()]
     n = 1
@@ -436,11 +488,14 @@ def _rpe_pair_topup_input(
 def run_rpe_pair(
     ctx: EddyContext,
     rpe_pair: str,
+    b0pe_series: Sequence[int],
 ) -> None:
     """
     Run topup + eddy with a reverse phase-encoding b0 image (-rpe_pair).
 
     rpe_pair is the GNC-corrected copy if GNC ran, else the -rpe_pair image.
+    b0pe_series are the input series to take topup's forward b0 from (from
+    resolve_b0pe_series()): the first b0 among them is used.
     """
     from mrtrix3 import app, run
 
@@ -451,14 +506,21 @@ def run_rpe_pair(
     # With GNC, b0pe_src is working.mif, which -degibbs has already corrected,
     # so the PE b0 must not be degibbsed again when building the topup pair
     b0pe_already_degibbsed = ctx.gnc_enabled and app.ARGS.degibbs
+    b0pe_volumes = _b0pe_volumes(ctx.dwi_metadata["idxlist"], b0pe_series)
 
     # if json for both rpe and pe data exists
     if os.path.exists(bidslist[0]) and os.path.exists(rpe_bids_path):
         n = _rpe_pair_b0s_bids(
-            ctx, rpe_pair=rpe_pair, rpe_bids_path=rpe_bids_path, b0pe_src=b0pe_src
+            ctx,
+            rpe_pair=rpe_pair,
+            rpe_bids_path=rpe_bids_path,
+            b0pe_src=b0pe_src,
+            b0pe_volumes=b0pe_volumes,
         )
     else:
-        n = _rpe_pair_b0s_no_bids(ctx, rpe_pair=rpe_pair, b0pe_src=b0pe_src)
+        n = _rpe_pair_b0s_no_bids(
+            ctx, rpe_pair=rpe_pair, b0pe_src=b0pe_src, b0pe_volumes=b0pe_volumes
+        )
 
     topupinputfile = _rpe_pair_topup_input(ctx, n=n, b0pe_already_degibbsed=b0pe_already_degibbsed)
 
