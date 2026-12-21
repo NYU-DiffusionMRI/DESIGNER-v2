@@ -254,6 +254,21 @@ def _d5_pair_fakeb(d: Path) -> tuple[list[str], str]:
     return opts, f"{d}/D5/dwi1_ds.nii.gz,{d}/D5/dwi2_ds.nii.gz"
 
 
+def _d5_pair_fakeb_swapped(d: Path) -> tuple[list[str], str]:
+    # D5_pair_fakeb with the two series swapped, so the series at the RPE echo time
+    # (dwi1, 60 ms) comes second. Before #190 topup paired the RPE b0 with the first
+    # b0 of the whole input (dwi2, 78 ms); now with dwi1's first b0 (volume 37).
+    opts = [
+        "-set_seed", "-denoise", "-shrinkage", "frob",
+        "-phase", f"{d}/D5/phase2_ds.nii.gz,{d}/D5/phase1_ds.nii.gz",
+        "-degibbs", "-eddy", "-eddy_device", "cpu",
+        "-rpe_pair", f"{d}/D5/rpe_ds.nii.gz",
+        "-eddy_fakeb", "1.2,0.85", "-rpe_te", "60", "-bshape", "0.6,1",
+        "-echo_time", "0.078,0.06", "-normalize",
+    ]  # fmt: skip
+    return opts, f"{d}/D5/dwi2_ds.nii.gz,{d}/D5/dwi1_ds.nii.gz"
+
+
 # name -> (description, function building (options, inputs)[, expected exit code])
 #
 # Known failures on main (d2c9adf), kept as cases so the refactor preserves
@@ -291,6 +306,10 @@ CASES = {
     "D2_pair_gnc": ("rpe_pair + GNC (tortoise backend, --gnc-coeff) (D2 meso)", _d2_pair_gnc),
     "D2_none_gnc": ("rpe_none + GNC (tortoise backend, --gnc-coeff) (D2 meso)", _d2_none_gnc),
     "D5_pair_fakeb": ("rpe_pair + eddy_fakeb, variable TE/b-shape (D5 complex)", _d5_pair_fakeb),
+    "D5_pair_fakeb_swapped": (
+        "D5_pair_fakeb with the series swapped: RPE TE matches the 2nd series (#190)",
+        _d5_pair_fakeb_swapped,
+    ),
     "D2_pair_wo_bids": (
         "rpe_pair, no-sidecar route, single 3D RPE b0: -pe_dir/-pf from CLI (D2 meso2)",
         _d2_pair_wo_bids,
