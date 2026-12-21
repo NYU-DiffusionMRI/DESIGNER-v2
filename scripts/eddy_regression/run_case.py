@@ -269,6 +269,15 @@ def _d5_pair_fakeb_swapped(d: Path) -> tuple[list[str], str]:
     return opts, f"{d}/D5/dwi2_ds.nii.gz,{d}/D5/dwi1_ds.nii.gz"
 
 
+def _d5_pair_fakeb_swapped_sidecar(d: Path) -> tuple[list[str], str]:
+    # D5_pair_fakeb_swapped without -rpe_te: the RPE echo time comes from rpe_ds.json
+    # (EchoTime 0.06). Same outputs as D5_pair_fakeb_swapped. On main (d2c9adf) it
+    # exits 1: variable-TE input required -rpe_te.
+    opts, inputs = _d5_pair_fakeb_swapped(d)
+    i = opts.index("-rpe_te")
+    return [*opts[:i], *opts[i + 2 :]], inputs
+
+
 # name -> (description, function building (options, inputs)[, expected exit code])
 #
 # Known failures on main (d2c9adf), kept as cases so the refactor preserves
@@ -309,6 +318,10 @@ CASES = {
     "D5_pair_fakeb_swapped": (
         "D5_pair_fakeb with the series swapped: RPE TE matches the 2nd series (#190)",
         _d5_pair_fakeb_swapped,
+    ),
+    "D5_pair_fakeb_swapped_sidecar": (
+        "D5_pair_fakeb_swapped, RPE echo time from the sidecar (no -rpe_te) (#190)",
+        _d5_pair_fakeb_swapped_sidecar,
     ),
     "D2_pair_wo_bids": (
         "rpe_pair, no-sidecar route, single 3D RPE b0: -pe_dir/-pf from CLI (D2 meso2)",
