@@ -246,12 +246,6 @@ def usage(cmdline):  # pylint: disable=unused-variable
         '(an "eddy_cuda" soft-link in PATH takes precedence over the binaries in $FSLDIR/bin).',
     )
     rpe_options.add_argument(
-        "-eddy_groups",
-        metavar=("<index1,index2,..."),
-        help="specify how input series should be grouped when running eddy, for use with variable TE or b-shape data. (Comma separated list of integers beginning with 1, i.e. 1,1,1,2,2,2 for 6 series where the first 3 series and second 3 series have different echo times).",
-        default=None,
-    )
-    rpe_options.add_argument(
         "-eddy_fakeb",
         metavar=("<factor1,factor2,..."),
         help="specify how b-values of the input series should be scaled, for use with variable TE or b-shape data. Supported with -rpe_pair or -rpe_none (not -rpe_all).",
@@ -300,7 +294,7 @@ def usage(cmdline):  # pylint: disable=unused-variable
         "tagged with its backend, written to the scratch directory as gnc_graddev.nii.gz "
         "(use -nocleanup to keep it), for use with designer2/tmi.py's -gnc option. "
         "Currently only supported with -eddy combined with -rpe_pair or -rpe_none "
-        "(not -rpe_all, -rpe_header, -eddy_groups, -pre_align, or "
+        "(not -rpe_all, -rpe_header, -pre_align, or "
         "-ants_motion_correction). Skipped if the BIDS sidecar(s) report "
         "NonlinearGradientCorrection=true; errors if the DWI and RPE sidecars disagree.",
     )
@@ -442,7 +436,6 @@ def execute():  # pylint: disable=unused-variable
         gnc_unsupported = (
             app.ARGS.rpe_all
             or app.ARGS.rpe_header
-            or app.ARGS.eddy_groups
             or app.ARGS.pre_align
             or app.ARGS.ants_motion_correction
         )
@@ -450,7 +443,7 @@ def execute():  # pylint: disable=unused-variable
             raise MRtrixError(
                 "-gnc_grad_coeff currently only supports -eddy combined "
                 "with -rpe_pair or -rpe_none (no -rpe_all, -rpe_header, "
-                "-eddy_groups, -pre_align, or -ants_motion_correction)."
+                "-pre_align, or -ants_motion_correction)."
             )
 
     # convert input data to .mif format and concatenate

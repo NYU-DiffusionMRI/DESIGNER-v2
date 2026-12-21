@@ -151,7 +151,7 @@ designer \
 -eddy -rpe_pair rpe_b0.nii -rpe_te 62 -pe_dir AP \
 -echo_time 92,92,92,62,78,130 \
 -bshape 1,-0.5,0,1,-0.5,1 \
--eddy_groups 1,2,3,4,5,6 \
+-eddy_fakeb 1,1.4,0.3,0.75,1.7,1.25 \
 -normalize -mask \
 -scratch designer_processing_variable_te_beta -nocleanup \
 $dwi1,$dwi2,$dwi3,$dwi4,$dwi5,$dwi6 dwi_designer.mif
