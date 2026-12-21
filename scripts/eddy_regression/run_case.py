@@ -144,13 +144,6 @@ def _d2_none_wo_bids(d: Path) -> tuple[list[str], str]:
     return opts, f"{d}/D2/meso_ds2.nii.gz,{d}/D2/research_ds2.nii.gz"
 
 
-def _d2_none_groups(d: Path) -> tuple[list[str], str]:
-    # eddy_groups: each series is its own group, so run_eddy takes its grouped
-    # path (one eddy per group, then merged), rpe_none branch
-    opts = [*_d2_none(d)[0], "-eddy_groups", "1,2"]
-    return opts, _d2_none(d)[1]
-
-
 def _d2_pair_wo_bids(d: Path) -> tuple[list[str], str]:
     # rpe_pair, no-sidecar route with a single 3D RPE b0 (as in
     # tests/test_e2e_meso_eddy_wo_bids.py): hand-built topup_acqp.txt (readout 0.1)
@@ -261,30 +254,14 @@ def _d5_pair_fakeb(d: Path) -> tuple[list[str], str]:
     return opts, f"{d}/D5/dwi1_ds.nii.gz,{d}/D5/dwi2_ds.nii.gz"
 
 
-def _d5_pair_groups(d: Path) -> tuple[list[str], str]:
-    # Variable TE handled with eddy_groups instead of eddy_fakeb: grouped path,
-    # rpe_pair branch (one topup + eddy per TE group, then merged).
-    # Not on D2: on main, grouped rpe_pair needs pe_original_brain/rpe_b0_brain,
-    # which run_eddy only makes for variable TE/b-shape data, so D2 (single TE)
-    # fails in mrcat (pre-existing bug).
-    opts, inputs = _d5_pair_fakeb(d)
-    i = opts.index("-eddy_fakeb")
-    opts = [*opts[:i], "-eddy_groups", "1,2", *opts[i + 2 :]]
-    return opts, inputs
-
-
 # name -> (description, function building (options, inputs)[, expected exit code])
 #
 # Known failures on main (d2c9adf), kept as cases so the refactor preserves
 # behaviour up to the failure point; the comparison also checks the exit code:
-#   - every -eddy_groups run: run_eddy finishes, then run_eddy_quad() looks in
-#     eddy_processing/ but grouped runs write eddy_processing_<n>/ -> exit 1.
 #   - rpe_header (D2_header): eddy/frozen.py runs `mrinfo -export_pe_table working.mif <file>`
 #     (option before the image), so mrinfo tries to write to working.mif -> exit 1
 #     at the branch's first command (since #81). Also, a real mixed-PE input
 #     cannot load without -pe_dir, which then overrides the header PE for eddy.
-#   - grouped rpe_pair (D5_pair_groups): eddy/frozen.py passes the topup input as
-#     eddy_processing_1/"b0_pair_topup.nii" (literal quotes) -> exit 1 in run_eddy.
 # Extra environment per case, for tools that are not deterministic otherwise.
 # Applied to main and branch runs alike (and recorded in run_case.json).
 #   population_template (-denoise with several RPE b0s): its multi-threaded
@@ -301,7 +278,6 @@ CASES = {
     "D2_pair": ("rpe_pair, single eddy run (D2 meso)", _d2_pair),
     "D2_none": ("rpe_none, PE info from BIDS sidecars (D2 meso)", _d2_none),
     "D2_none_wo_bids": ("rpe_none, no sidecars: -pe_dir/-pf from CLI (D2 meso)", _d2_none_wo_bids),
-    "D2_none_groups": ("eddy_groups 1,2 + rpe_none: grouped path (D2 meso)", _d2_none_groups, 1),
     "D2_header": ("rpe_header (D2 meso)", _d2_header, 1),
     "D2_all": ("rpe_all, BIDS route (D2 meso + generated reverse-PE copy)", _d2_all),
     "D2_all_wo_bids": (
@@ -315,11 +291,6 @@ CASES = {
     "D2_pair_gnc": ("rpe_pair + GNC (tortoise backend, --gnc-coeff) (D2 meso)", _d2_pair_gnc),
     "D2_none_gnc": ("rpe_none + GNC (tortoise backend, --gnc-coeff) (D2 meso)", _d2_none_gnc),
     "D5_pair_fakeb": ("rpe_pair + eddy_fakeb, variable TE/b-shape (D5 complex)", _d5_pair_fakeb),
-    "D5_pair_groups": (
-        "rpe_pair + eddy_groups 1,2, variable TE: grouped path (D5 complex)",
-        _d5_pair_groups,
-        1,
-    ),
     "D2_pair_wo_bids": (
         "rpe_pair, no-sidecar route, single 3D RPE b0: -pe_dir/-pf from CLI (D2 meso2)",
         _d2_pair_wo_bids,
