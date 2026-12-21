@@ -12,6 +12,16 @@ def splitext_(path):
     return os.path.splitext(path)
 
 
+def te_to_seconds(te: float) -> float:
+    """
+    Return an echo time given in seconds or milliseconds, in seconds.
+
+    Real echo times (about 10-200 ms) never overlap in the two units, so values
+    above 1 are taken as milliseconds.
+    """
+    return te / 1000 if te > 1 else te
+
+
 # determine the type and number of input datasets
 def get_input_info(input, fslbval, fslbvec, bids):
     """

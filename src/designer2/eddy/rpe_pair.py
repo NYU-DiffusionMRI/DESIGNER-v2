@@ -1,15 +1,79 @@
 """Single-run topup + eddy for -rpe_pair (reverse phase-encoding b0 images)."""
 
 import glob
+import math
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 
 from designer2.eddy.context import EddyContext, finalize_gnc_single_interpolation
 from designer2.eddy.fsl import run_fsl_eddy, run_topup_and_prepare_for_eddy
-from designer2.pipeline.inputs import splitext_
+from designer2.pipeline.inputs import splitext_, te_to_seconds
 from designer2.pipeline.steps import run_degibbs_flexible
+
+# Echo times (in s) that differ by less than this are the same: inputs are rounded to 1 ms or finer.
+_TE_TOLERANCE_S = 5e-4
+
+
+def resolve_rpe_te(cli_te: float | None, sidecar_te: float | None) -> float:
+    """
+    Return the -rpe_pair image's echo time in seconds, from -rpe_te and/or its .json sidecar.
+
+    Args:
+        cli_te: -rpe_te (s or ms), or None if not given
+        sidecar_te: EchoTime from the -rpe_pair image's sidecar (s), or None
+
+    Returns:
+        The echo time in seconds
+
+    Raises:
+        ValueError: neither is given, or they disagree
+    """
+    if cli_te is None and sidecar_te is None:
+        raise ValueError(
+            "the -rpe_pair image's echo time is unknown: give -rpe_te or a .json sidecar "
+            "with EchoTime next to the image"
+        )
+    if cli_te is None:
+        return te_to_seconds(sidecar_te)
+    cli_te_s = te_to_seconds(cli_te)
+    if sidecar_te is not None and not math.isclose(
+        cli_te_s, te_to_seconds(sidecar_te), abs_tol=_TE_TOLERANCE_S
+    ):
+        raise ValueError(
+            f"-rpe_te ({cli_te}) does not match EchoTime in the -rpe_pair image's "
+            f"sidecar ({sidecar_te})"
+        )
+    return cli_te_s
+
+
+def matching_te_series(te_per_series_s: Sequence[float], rpe_te_s: float) -> int:
+    """
+    Return the index of the first input series acquired at the -rpe_pair image's echo time.
+
+    Its b0 is the one to pair with the reverse-PE b0 for topup: b0s at another TE
+    differ in contrast, which topup would take for distortion. Series sharing a TE
+    have the same b0 (a b0 has no b-shape), so the first match is as good as any.
+
+    Args:
+        te_per_series_s: Echo time of each input series, in seconds
+        rpe_te_s: Echo time of the -rpe_pair image, in seconds
+
+    Returns:
+        Index of the first series whose echo time matches
+
+    Raises:
+        ValueError: no series matches
+    """
+    for idx, te in enumerate(te_per_series_s):
+        if math.isclose(te, rpe_te_s, abs_tol=_TE_TOLERANCE_S):
+            return idx
+    raise ValueError(
+        f"no input series matches the -rpe_pair image's echo time ({rpe_te_s * 1000:g} ms); "
+        f"series echo times: {', '.join(f'{te * 1000:g} ms' for te in te_per_series_s)}"
+    )
 
 
 def _topup_pe_b0_source(gnc_enabled: bool, denoise: bool) -> str:
