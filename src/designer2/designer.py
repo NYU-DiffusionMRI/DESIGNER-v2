@@ -289,7 +289,10 @@ def usage(cmdline):  # pylint: disable=unused-variable
         "-rpe_te",
         type=echo_time_seconds,
         metavar=("<echo time (s or ms)>"),
-        help="Specify the echo time of the reverse phase encoded image, if it is not accompanied by a bids .json sidecar.",
+        help="Echo time of the -rpe_pair image, in s (e.g. 0.062) or ms (e.g. 62). Only needed when "
+        "the input series have different echo times and the -rpe_pair image has no .json sidecar "
+        "with EchoTime; must agree with the sidecar if both are given. topup pairs the reverse-PE "
+        "b0 with a b0 from an input series at this echo time.",
     )
     rpe_options.add_argument(
         "-eddy_quad_output",

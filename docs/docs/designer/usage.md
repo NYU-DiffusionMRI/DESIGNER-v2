@@ -146,10 +146,11 @@ Olesen, J. L., Ianus, A., Østergaard, L., Shemesh, N., & Jespersen, S. N. (2023
 - Specify that the phase-encoding information can be found in the image header(s), and that this is the information that the script should use.
 - Use in conjunction with `-eddy`.
 
-### `-rpe_te <echo_time (milliseconds)>`
-- Specify the echo time of the reverse phase encoded image, if it is not accompanied by a BIDS .json sidecar. If there is a BIDS format sidecar and this option is used, the two will be compared to ensure the correct echo-time was input. 
-- For use in conjunction with `-eddy` and `-rpe_pair`.
-- This option is only necessary when there are multiple inputs to Designer with differing echo times. It ensures that `topup` is run using forward and reverse phase encoding images with the same TE.
+### `-rpe_te <echo_time (s or ms)>`
+- Echo time of the `-rpe_pair` image, in seconds (e.g. `0.062`) or milliseconds (e.g. `62`).
+- Only needed when the input series have different echo times and the `-rpe_pair` image has no BIDS .json sidecar with `EchoTime`. If both are given, they must agree.
+- `topup` pairs the reverse-PE b0 with a b0 from the input series acquired at this echo time.
+- Use in conjunction with `-eddy` and `-rpe_pair`.
 
 ### `-pe_dir <phase_encoding_direction>`
 - Specify the phase encoding direction of the main inputs to Designer. All inputs should be acquired with the same phase encoding direction.
