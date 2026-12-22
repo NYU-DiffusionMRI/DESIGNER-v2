@@ -4,10 +4,11 @@
 # editing designer2 while it runs. The harness (scripts/eddy_regression/*) runs from this
 # working tree: uncommitted edits to it take effect, so don't edit it during a run.
 #
-# Usage: scripts/eddy_regression/check.sh [-c COMMIT] [CASE ...]
+# Usage: scripts/eddy_regression/check.sh [-b] [-c COMMIT] [-j JOBS] [CASE ...]
 #   no CASE  full run: all cases
 #   CASE ... quick check: only these cases (see run_case.py --list)
 #   -c       commit to test (default HEAD)
+#   -j       cases to run in parallel (default 4)
 #   -b       build the baseline instead (into $BASE, no comparison), e.g. -b -c main
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,8 +16,17 @@ REPO=$PWD
 BASE=${BASE:-$REPO/data/eddy_baseline/d2c9adf}  # override to build extra cases elsewhere
 COMMIT=HEAD
 BUILD=0
-[ "${1:-}" = "-b" ] && { BUILD=1; shift; }
-[ "${1:-}" = "-c" ] && { COMMIT=$2; shift 2; }
+JOBS=4
+while getopts "bc:j:" opt; do
+    case $opt in
+        b) BUILD=1 ;;
+        c) COMMIT=$OPTARG ;;
+        j) JOBS=$OPTARG ;;
+        *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[[ $JOBS =~ ^[1-9][0-9]*$ ]] || { echo "-j: expected a positive integer, got '$JOBS'"; exit 2; }
 SHA=$(git rev-parse --short "$COMMIT") || exit 2
 if [ $BUILD = 1 ]; then
     OUT=$BASE
@@ -43,7 +53,7 @@ ln -s "${RPG[@]}" "$PKG_ROOT/designer2/"
 
 echo "testing $SHA -> $OUT"
 PYTHONPATH="$PKG_ROOT${PYTHONPATH:+:$PYTHONPATH}" .venv/bin/python scripts/eddy_regression/run_case.py \
-    --checkout "$OUT/checkout" --out "$OUT" -j 4 "${CASES[@]}"
+    --checkout "$OUT/checkout" --out "$OUT" -j "$JOBS" "${CASES[@]}"
 [ $BUILD = 1 ] && exit 0
 for c in "${CASES[@]}"; do
     .venv/bin/python scripts/eddy_regression/compare_runs.py "$BASE/$c" "$OUT/$c" > "$OUT/$c.compare.txt" 2>&1 \
