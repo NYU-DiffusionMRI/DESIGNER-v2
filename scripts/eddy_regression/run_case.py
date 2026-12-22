@@ -279,11 +279,11 @@ def _d5_pair_groups(d: Path) -> tuple[list[str], str]:
 # behaviour up to the failure point; the comparison also checks the exit code:
 #   - every -eddy_groups run: run_eddy finishes, then run_eddy_quad() looks in
 #     eddy_processing/ but grouped runs write eddy_processing_<n>/ -> exit 1.
-#   - rpe_header (D2_header): steps.py runs `mrinfo -export_pe_table working.mif <file>`
+#   - rpe_header (D2_header): eddy/frozen.py runs `mrinfo -export_pe_table working.mif <file>`
 #     (option before the image), so mrinfo tries to write to working.mif -> exit 1
 #     at the branch's first command (since #81). Also, a real mixed-PE input
 #     cannot load without -pe_dir, which then overrides the header PE for eddy.
-#   - grouped rpe_pair (D5_pair_groups): steps.py passes the topup input as
+#   - grouped rpe_pair (D5_pair_groups): eddy/frozen.py passes the topup input as
 #     eddy_processing_1/"b0_pair_topup.nii" (literal quotes) -> exit 1 in run_eddy.
 # Extra environment per case, for tools that are not deterministic otherwise.
 # Applied to main and branch runs alike (and recorded in run_case.json).
