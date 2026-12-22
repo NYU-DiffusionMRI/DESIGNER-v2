@@ -72,6 +72,9 @@ def build_derived(data: Path, derived: Path) -> None:
                          sidecar, .bval or .bvec: every volume is taken as b=0
       meso_rpe_b0s.nii   the 3 b0s of meso_ds, with a copy of pa_ds.json as its
       + .json            sidecar (PE j, the reverse of meso_ds): the BIDS route
+
+    D5_rpe_pair/: rpe_ds_wo_bids.nii.gz, a copy of D5/rpe_ds without its sidecar,
+    for the -rpe_pair no-sidecar route with variable-TE input.
     """
     out = derived / "D2_rpe_all"
     if out.exists():
@@ -117,6 +120,12 @@ def build_derived(data: Path, derived: Path) -> None:
         check=True,
     )  # fmt: skip
     shutil.copyfile(data / "D2" / "pa_ds.json", out / "meso_rpe_b0s.json")
+
+    out = derived / "D5_rpe_pair"
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    shutil.copyfile(data / "D5" / "rpe_ds.nii.gz", out / "rpe_ds_wo_bids.nii.gz")
 
 
 # Each case returns (options, comma-separated input DWIs).
@@ -278,6 +287,15 @@ def _d5_pair_fakeb_swapped_sidecar(d: Path) -> tuple[list[str], str]:
     return [*opts[:i], *opts[i + 2 :]], inputs
 
 
+def _d5_pair_fakeb_swapped_wo_bids(d: Path) -> tuple[list[str], str]:
+    # D5_pair_fakeb_swapped with an -rpe_pair image that has no sidecar: the
+    # no-sidecar route, with the RPE echo time from -rpe_te (60 ms -> dwi1).
+    opts, inputs = _d5_pair_fakeb_swapped(d)
+    i = opts.index("-rpe_pair")
+    opts[i + 1] = f"{DERIVED}/D5_rpe_pair/rpe_ds_wo_bids.nii.gz"
+    return opts, inputs
+
+
 # name -> (description, function building (options, inputs)[, expected exit code])
 #
 # Known failures on main (d2c9adf), kept as cases so the refactor preserves
@@ -322,6 +340,10 @@ CASES = {
     "D5_pair_fakeb_swapped_sidecar": (
         "D5_pair_fakeb_swapped, RPE echo time from the sidecar (no -rpe_te) (#190)",
         _d5_pair_fakeb_swapped_sidecar,
+    ),
+    "D5_pair_fakeb_swapped_wo_bids": (
+        "D5_pair_fakeb_swapped, no-sidecar -rpe_pair image, TE from -rpe_te (#190)",
+        _d5_pair_fakeb_swapped_wo_bids,
     ),
     "D2_pair_wo_bids": (
         "rpe_pair, no-sidecar route, single 3D RPE b0: -pe_dir/-pf from CLI (D2 meso2)",
