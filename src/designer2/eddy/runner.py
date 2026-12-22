@@ -12,11 +12,7 @@ import numpy as np
 from colorama import Fore
 
 from designer2.eddy.context import EddyContext, finalize_gnc_single_interpolation
-from designer2.eddy.frozen import (
-    frozen_eddy_groups,
-    frozen_eddy_rpe_header,
-    frozen_variable_te_rpe_b0s,
-)
+from designer2.eddy.frozen import frozen_eddy_rpe_header
 from designer2.eddy.fsl import resolve_eddy_executable, run_fsl_eddy
 from designer2.eddy.rpe_all import run_rpe_all
 from designer2.eddy.rpe_pair import run_rpe_pair
@@ -224,10 +220,9 @@ def run_eddy(
     flag_variable_bshape = _has_variable(bshape_per_series)
 
     variable_te_or_bshape = flag_variable_TE or flag_variable_bshape
-    if variable_te_or_bshape and app.ARGS.eddy_groups is None and app.ARGS.eddy_fakeb is None:
+    if variable_te_or_bshape and app.ARGS.eddy_fakeb is None:
         raise MRtrixError(
-            "for variable TE data, the user must supply the \
-                            -eddy_groups or -eddy_fakeb command line argument"
+            "for variable TE or b-shape data, the user must supply the -eddy_fakeb command line argument"
         )
 
     # scale b-value by the fake_b scaling factors
@@ -244,64 +239,42 @@ def run_eddy(
         np.savetxt(fakeb_grad_file, fakeb_grad, fmt="%0.8f")
         print(f"Scaled b-values and concatenated b-vectors have been saved to {fakeb_grad_file}")
 
-    # get TE of the PA
-    bidslist = rpe_bids_path = None  # read only by the frozen -eddy_groups path
-    if variable_te_or_bshape and rpe_mode is RpeMode.PAIR:
-        bidslist, rpe_bids_path = frozen_variable_te_rpe_b0s(
-            rpe_pair, echo_times_per_series, stride, dwi_metadata
-        )
+    # Set up eddy processing directory (used by all rpe_* cases)
+    eddy_proc_dir = Path("eddy_processing")
+    eddy_proc_dir.mkdir(parents=True, exist_ok=True)
+    ctx = EddyContext(
+        dwi_metadata=dwi_metadata,
+        eddy_proc_dir=eddy_proc_dir,
+        pe_dir=pe_dir,
+        eddy_pe_dir=pe_dir if app.ARGS.pe_dir is not None else None,
+        stride=stride,
+        fsl_suffix=fsl_suffix,
+        eddy_exe=eddy_exe,
+        eddyopts=eddyopts,
+        fakeb_grad_file=fakeb_grad_file,
+        gnc_enabled=gnc_enabled,
+    )
 
-    if app.ARGS.eddy_groups:
-        frozen_eddy_groups(
-            dwi_metadata=dwi_metadata,
-            pe_dir=pe_dir,
-            stride=stride,
-            fsl_suffix=fsl_suffix,
-            rpe_pair=rpe_pair,
-            bidslist=bidslist,
-            rpe_bids_path=rpe_bids_path,
-            eddy_exe=eddy_exe,
-            eddyopts=eddyopts,
-        )
+    if rpe_mode is RpeMode.PAIR:
+        assert rpe_pair is not None
+        run_rpe_pair(ctx, rpe_pair=rpe_pair)
 
-    # if not variable TE (not using eddy_groups - only run eddy once)
-    else:
-        # Set up eddy processing directory (used by all rpe_* cases)
-        eddy_proc_dir = Path("eddy_processing")
-        eddy_proc_dir.mkdir(parents=True, exist_ok=True)
-        ctx = EddyContext(
+    elif rpe_mode is RpeMode.NONE:
+        _run_rpe_none(ctx)
+
+    elif rpe_mode is RpeMode.ALL:
+        run_rpe_all(ctx)
+
+    elif rpe_mode is RpeMode.HEADER:
+        frozen_eddy_rpe_header(
             dwi_metadata=dwi_metadata,
             eddy_proc_dir=eddy_proc_dir,
             pe_dir=pe_dir,
-            eddy_pe_dir=pe_dir if app.ARGS.pe_dir is not None else None,
-            stride=stride,
             fsl_suffix=fsl_suffix,
             eddy_exe=eddy_exe,
             eddyopts=eddyopts,
             fakeb_grad_file=fakeb_grad_file,
-            gnc_enabled=gnc_enabled,
         )
-
-        if rpe_mode is RpeMode.PAIR:
-            assert rpe_pair is not None
-            run_rpe_pair(ctx, rpe_pair=rpe_pair)
-
-        elif rpe_mode is RpeMode.NONE:
-            _run_rpe_none(ctx)
-
-        elif rpe_mode is RpeMode.ALL:
-            run_rpe_all(ctx)
-
-        elif rpe_mode is RpeMode.HEADER:
-            frozen_eddy_rpe_header(
-                dwi_metadata=dwi_metadata,
-                eddy_proc_dir=eddy_proc_dir,
-                pe_dir=pe_dir,
-                fsl_suffix=fsl_suffix,
-                eddy_exe=eddy_exe,
-                eddyopts=eddyopts,
-                fakeb_grad_file=fakeb_grad_file,
-            )
 
     run.command(
         "mrconvert -force -fslgrad working.bvec working.bval dwiec.mif working.mif", show=False

@@ -6,7 +6,7 @@ run_eddy() runs one of the paths below on working.mif, chosen by the -rpe_* opti
 - rpe_pair: topup on PE / reverse-PE b0s, then eddy
 - rpe_all: topup on a full reverse-PE DWI series, then eddy on both series
 - rpe_none: eddy only
-- rpe_header and -eddy_groups: frozen, see frozen.py
+- rpe_header: frozen, see frozen.py
 
 run_eddy_quad() runs eddy_quad on eddy's output.
 """

@@ -127,12 +127,6 @@ Olesen, J. L., Ianus, A., Østergaard, L., Shemesh, N., & Jespersen, S. N. (2023
 - `cuda`: always use `eddy_cuda`; Designer exits with an error if no GPU is detected or no compatible `eddy_cuda*` build exists. An `eddy_cuda` soft-link in your `PATH` takes precedence over the builds in `$FSLDIR/bin`. In containers, pass the GPU through (e.g. `docker run --gpus all` or `singularity exec --nv`).
 - Use in conjunction with `-eddy`.
 
-### `-eddy_groups <index1,index2,...>`
-- Specify how input series should be grouped when running eddy, for use with variable TE or b-shape data. 
-- Inputs should be a comma separated list of integers beginning with 1, i.g. 1,1,1,2,2,2 for 6 series where the first 3 series and second 3 series have different echo times.
-- This command informs Designer of how to concatenate data for input to eddy. For data with different echo times or b-shapes, the data with the same echo-time/b-shape will be stacked together and input to eddy. Afterwards, each stacked input to eddy is rigidly aligned as a separate step.
-- Use this command in conjunction with `-eddy`, and (`-bshape` or `-echo_time`).
-
 ### `-rpe_none`
 - Specify that no reversed phase-encoding image data is being provided; eddy will perform eddy current and motion correction only and `topup` will not be performed.
 - Use in conjunction with `-eddy`.
@@ -154,7 +148,7 @@ Olesen, J. L., Ianus, A., Østergaard, L., Shemesh, N., & Jespersen, S. N. (2023
 
 ### `-rpe_te <echo_time (milliseconds)>`
 - Specify the echo time of the reverse phase encoded image, if it is not accompanied by a BIDS .json sidecar. If there is a BIDS format sidecar and this option is used, the two will be compared to ensure the correct echo-time was input. 
-- For use in conjunction with `-eddy` and `-eddy_groups`.
+- For use in conjunction with `-eddy` and `-rpe_pair`.
 - This option is only necessary when there are multiple inputs to Designer with differing echo times. It ensures that `topup` is run using forward and reverse phase encoding images with the same TE.
 
 ### `-pe_dir <phase_encoding_direction>`
@@ -201,7 +195,7 @@ Sotiropoulos, Saad Joabdi and Jesper L.R. Andersson. (2019). Automated quality c
 - Path to the scanner gradient coefficient file for gradient nonlinearity correction (spatial unwarping; backend chosen via `-gnc_backend`).
 - Accepts either the original scanner-exported coefficient file (with a `#`-prefixed header) or one with the header already stripped; the header is stripped automatically if present before it's passed to the backend.
 - Providing this enables the gradient nonlinearity correction step and also produces the native gradient Jacobian in `gnc_graddev.nii.gz` in the scratch directory (use `-nocleanup` to keep it). Pass this NIfTI directly to `tmi -gnc`. Its header identifies the backend so TMI can convert its components to scanner axes.
-- Currently only supported with `-eddy` combined with `-rpe_pair` or `-rpe_none` (not `-rpe_all`, `-rpe_header`, `-eddy_groups`, `-pre_align`, or `-ants_motion_correction`).
+- Currently only supported with `-eddy` combined with `-rpe_pair` or `-rpe_none` (not `-rpe_all`, `-rpe_header`, `-pre_align`, or `-ants_motion_correction`).
 - Skipped if the BIDS sidecar(s) report `NonlinearGradientCorrection=true`; errors if the DWI and RPE sidecars disagree.
 
 ### `-gnc_backend <backend>`
