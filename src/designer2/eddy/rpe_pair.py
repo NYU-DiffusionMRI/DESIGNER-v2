@@ -17,30 +17,60 @@ from designer2.pipeline.steps import run_degibbs_flexible
 _TE_TOLERANCE_S = 5e-4
 
 
+def _same_te(te1_s: float, te2_s: float) -> bool:
+    return math.isclose(te1_s, te2_s, abs_tol=_TE_TOLERANCE_S)
+
+
 def resolve_rpe_te(cli_te_s: float | None, sidecar_te_s: float | None) -> float | None:
     """
     Return the -rpe_pair image's echo time, from -rpe_te and/or its .json sidecar.
+
+    -rpe_te takes priority over the sidecar, as -echo_time, -pe_dir and -pf do over
+    the input series' sidecars (rpe_te_warnings() reports a disagreement).
 
     Args:
         cli_te_s: -rpe_te in seconds, or None if not given
         sidecar_te_s: EchoTime from the -rpe_pair image's sidecar in seconds, or None
 
     Returns:
-        The echo time in seconds (-rpe_te if both are given), or None if neither is
-
-    Raises:
-        ValueError: both are given and they disagree
+        The echo time in seconds (-rpe_te if given), or None if neither is
     """
-    if cli_te_s is None:
-        return sidecar_te_s
-    if sidecar_te_s is not None and not math.isclose(
-        cli_te_s, sidecar_te_s, abs_tol=_TE_TOLERANCE_S
-    ):
-        raise ValueError(
+    return cli_te_s if cli_te_s is not None else sidecar_te_s
+
+
+def rpe_te_warnings(
+    te_per_series_s: Sequence[float], cli_te_s: float | None, sidecar_te_s: float | None
+) -> list[str]:
+    """
+    Return warnings about the -rpe_pair image's echo time, for the caller to show.
+
+    - -rpe_te and the sidecar's EchoTime disagree (-rpe_te is used).
+    - Single-TE input whose echo time differs from the RPE echo time: every series is
+      still used (the only choice), but topup pairs b0s of different TE.
+
+    Args:
+        te_per_series_s: Echo time of each input series, in seconds (0: unknown)
+        cli_te_s: -rpe_te in seconds, or None if not given
+        sidecar_te_s: EchoTime from the -rpe_pair image's sidecar in seconds, or None
+
+    Returns:
+        The warning messages; empty if there is nothing to warn about
+    """
+    msgs = []
+    if cli_te_s is not None and sidecar_te_s is not None and not _same_te(cli_te_s, sidecar_te_s):
+        msgs.append(
             f"-rpe_te ({cli_te_s * 1000:g} ms) does not match EchoTime in the -rpe_pair "
-            f"image's sidecar ({sidecar_te_s * 1000:g} ms)"
+            f"image's sidecar ({sidecar_te_s * 1000:g} ms). Using -rpe_te"
         )
-    return cli_te_s
+    rpe_te_s = resolve_rpe_te(cli_te_s, sidecar_te_s)
+    if len(set(te_per_series_s)) == 1 and rpe_te_s is not None:
+        te_s = te_per_series_s[0]
+        if te_s > 0 and not _same_te(te_s, rpe_te_s):
+            msgs.append(
+                f"the -rpe_pair image's echo time ({rpe_te_s * 1000:g} ms) differs from the "
+                f"input series' ({te_s * 1000:g} ms): topup pairs b0s of different TE"
+            )
+    return msgs
 
 
 def matching_te_series(te_per_series_s: Sequence[float], rpe_te_s: float) -> list[int]:
@@ -60,11 +90,7 @@ def matching_te_series(te_per_series_s: Sequence[float], rpe_te_s: float) -> lis
     Raises:
         ValueError: no series matches
     """
-    matches = [
-        idx
-        for idx, te in enumerate(te_per_series_s)
-        if math.isclose(te, rpe_te_s, abs_tol=_TE_TOLERANCE_S)
-    ]
+    matches = [idx for idx, te in enumerate(te_per_series_s) if _same_te(te, rpe_te_s)]
     if not matches:
         raise ValueError(
             f"no input series matches the -rpe_pair image's echo time ({rpe_te_s * 1000:g} ms); "
@@ -77,9 +103,9 @@ def resolve_b0pe_series(te_per_series_s: Sequence[float], rpe_te_s: float | None
     """
     Return the input series to take topup's forward b0 from, for -rpe_pair.
 
-    These are the series at the -rpe_pair image's echo time. With a single TE every
-    series matches, and the RPE echo time is not needed (single-TE input often has
-    no TE information at all).
+    These are the series at the -rpe_pair image's echo time. With a single TE they are
+    every series, whatever the RPE echo time: it is not needed (single-TE input often
+    has no TE information at all).
 
     Args:
         te_per_series_s: Echo time of each input series, in seconds

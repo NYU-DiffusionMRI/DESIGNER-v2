@@ -8,6 +8,7 @@ from designer2.eddy.rpe_pair import (
     matching_te_series,
     resolve_b0pe_series,
     resolve_rpe_te,
+    rpe_te_warnings,
 )
 
 
@@ -18,6 +19,7 @@ from designer2.eddy.rpe_pair import (
         (None, 0.06, 0.06),  # sidecar only
         (0.06, 0.06, 0.06),  # both agree
         (0.06, 0.0602, 0.06),  # within 0.5 ms: -rpe_te wins
+        (0.06, 0.078, 0.06),  # disagree: -rpe_te wins (rpe_te_warnings reports it)
         (None, None, None),  # neither: unknown
     ],
 )
@@ -25,9 +27,37 @@ def test_resolve_rpe_te(cli_te_s, sidecar_te_s, expected):
     assert resolve_rpe_te(cli_te_s, sidecar_te_s) == expected
 
 
-def test_resolve_rpe_te_rejects_cli_sidecar_mismatch():
-    with pytest.raises(ValueError, match=r"-rpe_te \(60 ms\) does not match .*\(78 ms\)"):
-        resolve_rpe_te(0.06, 0.078)
+@pytest.mark.parametrize(
+    ("te_per_series_s", "cli_te_s", "sidecar_te_s"),
+    [
+        ([0.06, 0.078], 0.06, 0.0602),  # -rpe_te and sidecar within 0.5 ms
+        ([0.06, 0.078], 0.06, None),
+        ([0.06, 0.078], None, 0.06),
+        ([0.06, 0.06], 0.06, None),  # single TE, same as the RPE TE
+        ([0.06, 0.06], None, None),  # single TE, RPE TE unknown
+        ([0, 0], 0.078, None),  # single TE, input TE unknown
+    ],
+)
+def test_rpe_te_warnings_none(te_per_series_s, cli_te_s, sidecar_te_s):
+    assert rpe_te_warnings(te_per_series_s, cli_te_s, sidecar_te_s) == []
+
+
+def test_rpe_te_warnings_cli_sidecar_mismatch():
+    (msg,) = rpe_te_warnings([0.06, 0.078], 0.06, 0.078)
+    assert "-rpe_te (60 ms) does not match" in msg
+    assert "(78 ms). Using -rpe_te" in msg
+
+
+def test_rpe_te_warnings_single_te_differs_from_rpe_te():
+    (msg,) = rpe_te_warnings([0.06, 0.06], None, 0.078)
+    assert "echo time (78 ms) differs from the input series' (60 ms)" in msg
+
+
+def test_rpe_te_warnings_both():
+    # -rpe_te wins, and it differs from the single input TE too
+    msgs = rpe_te_warnings([0.06, 0.06], 0.078, 0.06)
+    assert len(msgs) == 2
+    assert "echo time (78 ms) differs from the input series' (60 ms)" in msgs[1]
 
 
 @pytest.mark.parametrize(
@@ -48,9 +78,10 @@ def test_matching_te_series_rejects_no_match():
         matching_te_series([0.06, 0.078], 0.062)
 
 
-def test_resolve_b0pe_series_single_te_is_every_series():
-    # single TE: every series, without needing the RPE echo time
-    assert resolve_b0pe_series([0, 0], None) == [0, 1]
+@pytest.mark.parametrize("rpe_te_s", [None, 0.06, 0.078])
+def test_resolve_b0pe_series_single_te_is_every_series(rpe_te_s):
+    # single TE: every series, whatever the RPE echo time (even unknown)
+    assert resolve_b0pe_series([0.06, 0.06], rpe_te_s) == [0, 1]
 
 
 def test_resolve_b0pe_series_variable_te():

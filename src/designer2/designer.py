@@ -6,6 +6,7 @@ from designer2.eddy import (
     resolve_b0pe_series,
     resolve_rpe_mode,
     resolve_rpe_te,
+    rpe_te_warnings,
     run_eddy,
     run_eddy_quad,
 )
@@ -291,7 +292,7 @@ def usage(cmdline):  # pylint: disable=unused-variable
         metavar=("<echo time (s or ms)>"),
         help="Echo time of the -rpe_pair image, in s (e.g. 0.062) or ms (e.g. 62). Only needed when "
         "the input series have different echo times and the -rpe_pair image has no .json sidecar "
-        "with EchoTime; must agree with the sidecar if both are given. topup pairs the reverse-PE "
+        "with EchoTime; takes priority over the sidecar if both are given. topup pairs the reverse-PE "
         "b0 with a b0 from an input series at this echo time.",
     )
     rpe_options.add_argument(
@@ -473,9 +474,12 @@ def execute():  # pylint: disable=unused-variable
     b0pe_series = None
     if rpe_mode is RpeMode.PAIR:
         te_per_series_s = [te_to_seconds(te) for te in dwi_metadata["TE"]]
+        # -rpe_te is already in seconds (echo_time_seconds)
+        cli_te_s, sidecar_te_s = app.ARGS.rpe_te, read_sidecar_echo_time(rpe_json)
+        for msg in rpe_te_warnings(te_per_series_s, cli_te_s, sidecar_te_s):
+            app.warn(msg)
+        rpe_te_s = resolve_rpe_te(cli_te_s, sidecar_te_s)
         try:
-            # -rpe_te is already in seconds (echo_time_seconds)
-            rpe_te_s = resolve_rpe_te(app.ARGS.rpe_te, read_sidecar_echo_time(rpe_json))
             b0pe_series = resolve_b0pe_series(te_per_series_s, rpe_te_s)
         except ValueError as err:
             raise MRtrixError(str(err)) from err

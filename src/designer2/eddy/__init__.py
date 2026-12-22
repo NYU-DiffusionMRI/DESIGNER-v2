@@ -11,7 +11,7 @@ run_eddy() runs one of the paths below on working.mif, chosen by the -rpe_* opti
 run_eddy_quad() runs eddy_quad on eddy's output.
 """
 
-from designer2.eddy.rpe_pair import resolve_b0pe_series, resolve_rpe_te
+from designer2.eddy.rpe_pair import resolve_b0pe_series, resolve_rpe_te, rpe_te_warnings
 from designer2.eddy.runner import RpeMode, resolve_rpe_mode, run_eddy, run_eddy_quad
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "resolve_b0pe_series",
     "resolve_rpe_mode",
     "resolve_rpe_te",
+    "rpe_te_warnings",
     "run_eddy",
     "run_eddy_quad",
 ]

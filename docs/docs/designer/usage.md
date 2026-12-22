@@ -148,7 +148,7 @@ Olesen, J. L., Ianus, A., Østergaard, L., Shemesh, N., & Jespersen, S. N. (2023
 
 ### `-rpe_te <echo_time (s or ms)>`
 - Echo time of the `-rpe_pair` image, in seconds (e.g. `0.062`) or milliseconds (e.g. `62`).
-- Only needed when the input series have different echo times and the `-rpe_pair` image has no BIDS .json sidecar with `EchoTime`. If both are given, they must agree.
+- Only needed when the input series have different echo times (variable TE case) and the `-rpe_pair` image has no BIDS .json sidecar with `EchoTime`. If both are given, `-rpe_te` takes priority (with a warning if they disagree), so it can also override a wrong `EchoTime` in the sidecar.
 - `topup` pairs the reverse-PE b0 with a b0 from the input series acquired at this echo time.
 - Use in conjunction with `-eddy` and `-rpe_pair`.
 
