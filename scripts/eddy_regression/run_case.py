@@ -72,6 +72,9 @@ def build_derived(data: Path, derived: Path) -> None:
                          sidecar, .bval or .bvec: every volume is taken as b=0
       meso_rpe_b0s.nii   the 3 b0s of meso_ds, with a copy of pa_ds.json as its
       + .json            sidecar (PE j, the reverse of meso_ds): the BIDS route
+
+    D5_rpe_pair/: rpe_ds_wo_bids.nii.gz, a copy of D5/rpe_ds without its sidecar,
+    for the -rpe_pair no-sidecar route with variable-TE input.
     """
     out = derived / "D2_rpe_all"
     if out.exists():
@@ -117,6 +120,12 @@ def build_derived(data: Path, derived: Path) -> None:
         check=True,
     )  # fmt: skip
     shutil.copyfile(data / "D2" / "pa_ds.json", out / "meso_rpe_b0s.json")
+
+    out = derived / "D5_rpe_pair"
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    shutil.copyfile(data / "D5" / "rpe_ds.nii.gz", out / "rpe_ds_wo_bids.nii.gz")
 
 
 # Each case returns (options, comma-separated input DWIs).
@@ -254,6 +263,39 @@ def _d5_pair_fakeb(d: Path) -> tuple[list[str], str]:
     return opts, f"{d}/D5/dwi1_ds.nii.gz,{d}/D5/dwi2_ds.nii.gz"
 
 
+def _d5_pair_fakeb_swapped(d: Path) -> tuple[list[str], str]:
+    # D5_pair_fakeb with the two series swapped, so the series at the RPE echo time
+    # (dwi1, 60 ms) comes second. Before #190 topup paired the RPE b0 with the first
+    # b0 of the whole input (dwi2, 78 ms); now with dwi1's first b0 (volume 37).
+    opts = [
+        "-set_seed", "-denoise", "-shrinkage", "frob",
+        "-phase", f"{d}/D5/phase2_ds.nii.gz,{d}/D5/phase1_ds.nii.gz",
+        "-degibbs", "-eddy", "-eddy_device", "cpu",
+        "-rpe_pair", f"{d}/D5/rpe_ds.nii.gz",
+        "-eddy_fakeb", "1.2,0.85", "-rpe_te", "60", "-bshape", "0.6,1",
+        "-echo_time", "0.078,0.06", "-normalize",
+    ]  # fmt: skip
+    return opts, f"{d}/D5/dwi2_ds.nii.gz,{d}/D5/dwi1_ds.nii.gz"
+
+
+def _d5_pair_fakeb_swapped_sidecar(d: Path) -> tuple[list[str], str]:
+    # D5_pair_fakeb_swapped without -rpe_te: the RPE echo time comes from rpe_ds.json
+    # (EchoTime 0.06). Same outputs as D5_pair_fakeb_swapped. On main (d2c9adf) it
+    # exits 1: variable-TE input required -rpe_te.
+    opts, inputs = _d5_pair_fakeb_swapped(d)
+    i = opts.index("-rpe_te")
+    return [*opts[:i], *opts[i + 2 :]], inputs
+
+
+def _d5_pair_fakeb_swapped_wo_bids(d: Path) -> tuple[list[str], str]:
+    # D5_pair_fakeb_swapped with an -rpe_pair image that has no sidecar: the
+    # no-sidecar route, with the RPE echo time from -rpe_te (60 ms -> dwi1).
+    opts, inputs = _d5_pair_fakeb_swapped(d)
+    i = opts.index("-rpe_pair")
+    opts[i + 1] = f"{DERIVED}/D5_rpe_pair/rpe_ds_wo_bids.nii.gz"
+    return opts, inputs
+
+
 # name -> (description, function building (options, inputs)[, expected exit code])
 #
 # Known failures on main (d2c9adf), kept as cases so the refactor preserves
@@ -291,6 +333,18 @@ CASES = {
     "D2_pair_gnc": ("rpe_pair + GNC (tortoise backend, --gnc-coeff) (D2 meso)", _d2_pair_gnc),
     "D2_none_gnc": ("rpe_none + GNC (tortoise backend, --gnc-coeff) (D2 meso)", _d2_none_gnc),
     "D5_pair_fakeb": ("rpe_pair + eddy_fakeb, variable TE/b-shape (D5 complex)", _d5_pair_fakeb),
+    "D5_pair_fakeb_swapped": (
+        "D5_pair_fakeb with the series swapped: RPE TE matches the 2nd series (#190)",
+        _d5_pair_fakeb_swapped,
+    ),
+    "D5_pair_fakeb_swapped_sidecar": (
+        "D5_pair_fakeb_swapped, RPE echo time from the sidecar (no -rpe_te) (#190)",
+        _d5_pair_fakeb_swapped_sidecar,
+    ),
+    "D5_pair_fakeb_swapped_wo_bids": (
+        "D5_pair_fakeb_swapped, no-sidecar -rpe_pair image, TE from -rpe_te (#190)",
+        _d5_pair_fakeb_swapped_wo_bids,
+    ),
     "D2_pair_wo_bids": (
         "rpe_pair, no-sidecar route, single 3D RPE b0: -pe_dir/-pf from CLI (D2 meso2)",
         _d2_pair_wo_bids,

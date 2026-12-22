@@ -1,8 +1,23 @@
 #!/usr/bin/env python3
 
-from designer2.eddy import RpeMode, resolve_rpe_mode, run_eddy, run_eddy_quad
+from designer2.cli import echo_time_seconds
+from designer2.eddy import (
+    RpeMode,
+    resolve_b0pe_series,
+    resolve_rpe_mode,
+    resolve_rpe_te,
+    rpe_te_warnings,
+    run_eddy,
+    run_eddy_quad,
+)
 from designer2.gnc import resolve_gnc_request, run_gnc_precorrection, strip_coeff_header
-from designer2.pipeline.inputs import convert_input_data, create_shell_table, get_input_info
+from designer2.pipeline.inputs import (
+    convert_input_data,
+    create_shell_table,
+    get_input_info,
+    read_sidecar_echo_time,
+    te_to_seconds,
+)
 from designer2.pipeline.steps import (
     create_brainmask,
     run_ants_moco,
@@ -273,8 +288,12 @@ def usage(cmdline):  # pylint: disable=unused-variable
     )
     rpe_options.add_argument(
         "-rpe_te",
-        metavar=("<echo time (s)>"),
-        help="Specify the echo time of the reverse phase encoded image, if it is not accompanied by a bids .json sidecar.",
+        type=echo_time_seconds,
+        metavar=("<echo time (s or ms)>"),
+        help="Echo time of the -rpe_pair image, in s (e.g. 0.062) or ms (e.g. 62). Only needed when "
+        "the input series have different echo times and the -rpe_pair image has no .json sidecar "
+        "with EchoTime; takes priority over the sidecar if both are given. topup pairs the reverse-PE "
+        "b0 with a b0 from an input series at this echo time.",
     )
     rpe_options.add_argument(
         "-eddy_quad_output",
@@ -449,6 +468,22 @@ def execute():  # pylint: disable=unused-variable
     # convert input data to .mif format and concatenate
     convert_input_data(dwi_metadata)
 
+    # topup's forward b0 must come from a series at the -rpe_pair echo time (any series
+    # with a single TE). dwi_metadata["TE"] is set by convert_input_data(); resolved
+    # here, before any processing, so a bad -rpe_te fails early
+    b0pe_series = None
+    if rpe_mode is RpeMode.PAIR:
+        te_per_series_s = [te_to_seconds(te) for te in dwi_metadata["TE"]]
+        # -rpe_te is already in seconds (echo_time_seconds)
+        cli_te_s, sidecar_te_s = app.ARGS.rpe_te, read_sidecar_echo_time(rpe_json)
+        for msg in rpe_te_warnings(te_per_series_s, cli_te_s, sidecar_te_s):
+            app.warn(msg)
+        rpe_te_s = resolve_rpe_te(cli_te_s, sidecar_te_s)
+        try:
+            b0pe_series = resolve_b0pe_series(te_per_series_s, rpe_te_s)
+        except ValueError as err:
+            raise MRtrixError(str(err)) from err
+
     # get a table of b-shells, echo times, and b-shapes
     shell_table = create_shell_table(dwi_metadata)
     shell_rows = ["b-value", "b-shape", "n volumes", "echo time"]
@@ -513,6 +548,7 @@ def execute():  # pylint: disable=unused-variable
             dwi_metadata,
             rpe_mode,
             rpe_pair=gnc_rpe_pair or app.ARGS.rpe_pair,
+            b0pe_series=b0pe_series,
             gnc_enabled=gnc_enabled,
         )
 

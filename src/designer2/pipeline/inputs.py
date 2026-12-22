@@ -1,5 +1,7 @@
 """Input handling for designer: read series metadata, merge inputs into the working image, and build the shell table."""
 
+import json
+import os
 from pathlib import Path
 
 
@@ -10,6 +12,32 @@ def splitext_(path):
         if path.endswith(ext):
             return path[: -len(ext)], path[-len(ext) :]
     return os.path.splitext(path)
+
+
+def te_to_seconds(te: float) -> float:
+    """
+    Return an echo time given in seconds or milliseconds, in seconds.
+
+    Real echo times (about 10-200 ms) never overlap in the two units, so values
+    above 1 are taken as milliseconds.
+    """
+    return te / 1000 if te > 1 else te
+
+
+def read_sidecar_echo_time(json_path: str) -> float | None:
+    """
+    Return EchoTime from a BIDS .json sidecar, in seconds.
+
+    Args:
+        json_path: Path of the sidecar (may not exist)
+
+    Returns:
+        The echo time in seconds, or None if there is no sidecar or no EchoTime in it
+    """
+    if not os.path.exists(json_path):
+        return None
+    echo_time = json.loads(Path(json_path).read_text()).get("EchoTime")
+    return None if echo_time is None else te_to_seconds(float(echo_time))
 
 
 # determine the type and number of input datasets
@@ -600,11 +628,6 @@ def convert_input_data(dwi_metadata):
     dwi_metadata["bshape"] = bshape
     bshape_per_series = dwi_metadata["bshape"]
     dwi_metadata["TE"] = te_per_series
-
-    if caller == "designer" and len(set(te_per_series)) > 1 and not app.ARGS.rpe_te:
-        raise MRtrixError(
-            "If data has variable echo time and no RPE TE is specified, please use the -rpe_te flag to specify the RPE TE"
-        )
 
     if not all(x == ped_per_series[0] for x in ped_per_series):
         raise MRtrixError(
