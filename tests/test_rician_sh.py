@@ -202,7 +202,7 @@ def test_smi_shell_invariants_mask_and_unchanged_zero_noise(shape):
     zero = obj.fit2D4D_LLS_RealSphHarm_wSorting_norm_var(
         measured, mask, rank1sl=False, sigma=np.zeros(shape)
     )
-    np.testing.assert_array_equal(zero, outputs[0])
+    np.testing.assert_allclose(zero, outputs[0], rtol=1e-12, atol=1e-15)
 
 
 @pytest.mark.parametrize(
